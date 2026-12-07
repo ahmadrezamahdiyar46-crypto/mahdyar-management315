@@ -38,3 +38,5 @@
 @media(prefers-reduced-motion:reduce){.welcome-orbit,.welcome-particles i,.brand-emblem{animation:none!important}*,*:before,*:after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
 .motion-off *, .motion-off *:before, .motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+:root{--motion-duration:260ms}*{transition-duration:var(--motion-duration)}.welcome-screen.leaving .welcome-content{animation:welcomeExit .38s ease-in both}.welcome-screen.leaving .welcome-orbit{opacity:0;transition:opacity .3s}@keyframes welcomeExit{to{opacity:0;transform:translateY(-18px) scale(1.03);filter:blur(7px)}}.depth-off .brand-emblem,.depth-off .login-emblem{filter:none;animation:none}.depth-off .welcome-orbit{animation:none}

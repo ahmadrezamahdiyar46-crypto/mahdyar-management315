@@ -89,7 +89,24 @@ const extraTextFields=[
 ["adminMenuCaption","عنوان بالای منوی مدیریت","#adminSidebar .admin-menu-label","مرکز فرماندهی"],
 ["adminSecureText","متن وضعیت اتصال در سربرگ مدیریت",".admin-secure","● اتصال امن"],
 ["memberFooterText","پاورقی پنل اعضا",".main footer","گروه جهادی مهدیار • نسخه آغازین سامانه"],
-["adminFooterText","پاورقی پنل مدیریت",".admin-main footer","مرکز مدیریت مستقل سامانه مهدیار"]
+["adminFooterText","پاورقی پنل مدیریت",".admin-main footer","مرکز مدیریت مستقل سامانه مهدیار"],
+["inventoryNameLabel","برچسب نام وسیله","#itemForm .field:nth-child(1) label","نام وسیله"],
+["inventoryCodeLabel","برچسب کد وسیله","#itemForm .field:nth-child(2) label","کد وسیله"],
+["inventoryQuantityLabel","برچسب تعداد وسیله","#itemForm .field:nth-child(3) label","تعداد"],
+["inventoryLocationLabel","برچسب محل نگهداری","#itemForm .field:nth-child(4) label","محل نگهداری"],
+["inventoryDescriptionLabel","برچسب توضیحات وسیله","#itemForm .field:nth-child(5) label","توضیحات"],
+["inventorySaveButton","دکمه ذخیره وسیله","#itemForm .actions button:first-child","ذخیره"],
+["inventoryCancelButton","دکمه انصراف ثبت وسیله","#itemForm .actions button:last-child","انصراف"],
+["chatPlaceholder","راهنمای نوشتن پیام","#chatForm input","پیام خود را بنویسید…"],
+["chatSendButton","دکمه ارسال پیام","#chatForm button","ارسال"],
+["documentTitleLabel","برچسب عنوان نامه یا گزارش","#docForm .field:nth-child(1) label","عنوان / موضوع"],
+["documentRecipientLabel","برچسب گیرنده نامه","#docForm .field:nth-child(2) label","گیرنده"],
+["documentBodyLabel","برچسب متن نامه یا گزارش","#docForm .field.full label","متن"],
+["documentSaveButton","دکمه ذخیره نامه یا گزارش","#docForm .actions button","ذخیره"],
+["adminLetterSubjectLabel","برچسب موضوع نامه مدیریت","#adminLetterForm .field:nth-child(1) label","موضوع نامه"],
+["adminLetterTargetLabel","برچسب گیرنده نامه مدیریت","#adminLetterForm .field:nth-child(2) label","گیرنده"],
+["adminLetterBodyLabel","برچسب متن نامه مدیریت","#adminLetterForm .field.full label","متن نامه"],
+["adminLetterSendButton","دکمه ارسال نامه مدیریت","#adminLetterForm .actions button","ارسال نامه"]
 ];
 fields.push(...extraTextFields.map(x=>[x[0],x[1]]));
 $("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">مدیریت متمرکز متن‌های سامانه</h3><p class="muted">متن‌های صفحه آغازین، ورود، منوهای اعضا، منوی مدیریت و پیام‌های اصلی را از اینجا تغییر بده. فیلدهای خالی به متن پیش‌فرض برمی‌گردند.</p><form id="copyForm" class="form-grid">'+fields.map(x=>'<div class="field"><label>'+x[1]+'</label><input name="'+x[0]+'" value="'+esc(c[x[0]]||"") +'" placeholder="'+esc((extraTextFields.find(z=>z[0]===x[0])||[])[3]||"متن پیش‌فرض سامانه")+'"><small class="muted">متن فعلی پیش‌فرض: '+esc((extraTextFields.find(z=>z[0]===x[0])||[])[3]||"در صورت خالی بودن، متن پیش‌فرض خود سامانه نمایش داده می‌شود.")+'</small></div>').join("")+'<div class="actions"><button class="btn">ذخیره سراسری متن‌ها</button></div></form></div>';

@@ -74,8 +74,26 @@ $("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">گ�
 if(v==="content"){
 const r=await db.from("site_settings").select("value").eq("key","content").maybeSingle();if(r.error)throw r.error;const c=r.data?.value||{};
 const fields=[["brandName","نام مجموعه"],["welcomeTitle","عنوان خوشامدگویی"],["welcomeSubtitle","متن خوشامدگویی"],["enterButton","متن دکمه ورود به پنل"],["loginTitle","عنوان صفحه ورود"],["loginSubtitle","توضیح صفحه ورود"],["emailLabel","برچسب ایمیل"],["passwordLabel","برچسب رمز عبور"],["loginButton","دکمه ورود"],["footerText","متن پایین صفحات"],["navDashboard","منوی پیشخوان"],["navInventory","منوی انبار تجهیزات"],["navLending","منوی امانت‌دهی"],["navReceived","منوی امانت‌گیری"],["navChat","منوی گفت‌وگو"],["navReports","منوی گزارش‌ها"],["navLetters","منوی نامه‌ها"],["adminOverview","مدیریت · نمای کلی"],["adminSessions","مدیریت · نشست‌وبرخاست‌ها"],["adminContent","مدیریت · متن‌ها"],["adminDepartments","مدیریت · بخش‌های هیئت"],["adminAppearance","مدیریت · قالب و رنگ‌بندی"],["adminLetters","مدیریت · نامه‌ها"],["adminChat","مدیریت · چت"],["dashboardWelcome","پیام خوشامدگویی پیشخوان"],["dashboardSubtitle","توضیح پیشخوان"],["emptyInventory","پیام خالی بودن انبار"],["emptyLetters","پیام خالی بودن نامه‌ها"],["emptyChat","پیام خالی بودن گفتگو"],["page_dashboard","عنوان پیشخوان"],["page_inventory","عنوان انبار"],["page_lending","عنوان امانت‌دهی"],["page_received","عنوان امانت‌گیری"],["page_chat","عنوان گفت‌وگو"],["page_reports","عنوان گزارش‌ها"],["page_letters","عنوان نامه‌ها"],["page_management","عنوان مدیریت سامانه"]];
-$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">مدیریت متمرکز متن‌های سامانه</h3><p class="muted">متن‌های صفحه آغازین، ورود، منوهای اعضا، منوی مدیریت و پیام‌های اصلی را از اینجا تغییر بده. فیلدهای خالی به متن پیش‌فرض برمی‌گردند.</p><form id="copyForm" class="form-grid">'+fields.map(x=>'<div class="field"><label>'+x[1]+'</label><input name="'+x[0]+'" value="'+esc(c[x[0]]||"") +'" placeholder="متن پیش‌فرض سامانه"></div>').join("")+'<div class="field full"><label>متن‌های پیشرفته (JSON)</label><textarea name="advanced" rows="6" placeholder=\'{"customKey":"متن سفارشی"}\'></textarea><small class="muted">کلیدهای اضافی برای تنظیمات آینده؛ JSON معتبر وارد کن.</small></div><div class="field full"><label>ویرایش هر نوشته با انتخابگر صفحه (CSS Selector)</label><textarea name="selectorTexts" rows="6" placeholder=\'{"#title":"عنوان جدید","#welcome .welcome-kicker":"نام مجموعه"}\'>\'+esc(JSON.stringify(c.selectorTexts||{},null,2))+\'</textarea><small class="muted">برای تغییر نوشته‌های دلخواه هر صفحه، انتخابگر عنصر را در سمت چپ و متن جدید را در سمت راست JSON وارد کن. پس از هر بار بازشدن صفحه هم اعمال می‌شود.</small></div><div class="actions"><button class="btn">ذخیره سراسری متن‌ها</button></div></form></div>';
-$("copyForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),value={...c};fields.forEach(([k])=>{const v=String(f.get(k)||"").trim();if(v)value[k]=v;else delete value[k]});if(c.selectorTexts)value.selectorTexts=c.selectorTexts;const raw=String(f.get("advanced")||"").trim(),selectorRaw=String(f.get("selectorTexts")||"").trim();if(raw){try{Object.assign(value,JSON.parse(raw))}catch(err){toast("ساختار JSON معتبر نیست");return}}if(selectorRaw){try{value.selectorTexts=JSON.parse(selectorRaw);if(!value.selectorTexts||Array.isArray(value.selectorTexts)||typeof value.selectorTexts!=="object")throw Error("object required")}catch(err){toast("JSON انتخابگرها معتبر نیست");return}}const z=await db.from("site_settings").upsert({key:"content",value,updated_by:S.user.id});if(z.error)throw z.error;applySiteSettings(value);toast("متن‌های سراسری ذخیره شدند");renderAdmin("content")};
+const extraTextFields=[
+["welcomeKicker","عنوان کوچک بالای خوشامدگویی","#welcome .welcome-kicker","گروه جهادی مهدیار"],
+["welcomeFootnote","توضیح پایین صفحه خوشامدگویی","#welcome .welcome-footnote","سامانه یکپارچه مدیریت گروه جهادی مهدیار"],
+["loginEmailPlaceholder","راهنمای داخل کادر ایمیل","#email","name@mahdyar.ir"],
+["loginPasswordPlaceholder","راهنمای داخل کادر رمز عبور","#password","رمز عبور حساب"],
+["loginPrivacy","توضیح امنیتی پایین فرم ورود","#login .login-privacy","اطلاعات ورود شما با اتصال امن بررسی می‌شود؛ رمز عبور روی دستگاه ذخیره نمی‌شود."],
+["memberUnitLabel","عنوان انتخاب واحد فعال","#sidebar .side-label","واحد فعال"],
+["memberBrandTitle","نام برند در پنل اعضا","#sidebar .brand b","مهدیار"],
+["memberBrandSubtitle","توضیح برند در پنل اعضا","#sidebar .brand small","سامانه مدیریت"],
+["adminBrandTitle","نام برند در پنل مدیریت","#adminSidebar .brand b","مهدیار"],
+["adminBrandSubtitle","توضیح برند در پنل مدیریت","#adminSidebar .brand small","مرکز مدیریت سامانه"],
+["adminIdentitySubtitle","عنوان نقش مدیر","#adminSidebar .admin-identity small","مدیریت کل"],
+["adminMenuCaption","عنوان بالای منوی مدیریت","#adminSidebar .admin-menu-label","مرکز فرماندهی"],
+["adminSecureText","متن وضعیت اتصال در سربرگ مدیریت",".admin-secure","● اتصال امن"],
+["memberFooterText","پاورقی پنل اعضا",".main footer","گروه جهادی مهدیار • نسخه آغازین سامانه"],
+["adminFooterText","پاورقی پنل مدیریت",".admin-main footer","مرکز مدیریت مستقل سامانه مهدیار"]
+];
+fields.push(...extraTextFields.map(x=>[x[0],x[1]]));
+$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">مدیریت متمرکز متن‌های سامانه</h3><p class="muted">متن‌های صفحه آغازین، ورود، منوهای اعضا، منوی مدیریت و پیام‌های اصلی را از اینجا تغییر بده. فیلدهای خالی به متن پیش‌فرض برمی‌گردند.</p><form id="copyForm" class="form-grid">'+fields.map(x=>'<div class="field"><label>'+x[1]+'</label><input name="'+x[0]+'" value="'+esc(c[x[0]]||"") +'" placeholder="'+esc((extraTextFields.find(z=>z[0]===x[0])||[])[3]||"متن پیش‌فرض سامانه")+'"><small class="muted">متن فعلی پیش‌فرض: '+esc((extraTextFields.find(z=>z[0]===x[0])||[])[3]||"در صورت خالی بودن، متن پیش‌فرض خود سامانه نمایش داده می‌شود.")+'</small></div>').join("")+'<div class="field full"><label>متن‌های پیشرفته (JSON)</label><textarea name="advanced" rows="6" placeholder=\'{"customKey":"متن سفارشی"}\'></textarea><small class="muted">کلیدهای اضافی برای تنظیمات آینده؛ JSON معتبر وارد کن.</small></div><div class="field full"><label>ویرایش هر نوشته با انتخابگر صفحه (CSS Selector)</label><textarea name="selectorTexts" rows="6" placeholder=\'{"#title":"عنوان جدید","#welcome .welcome-kicker":"نام مجموعه"}\'>\'+esc(JSON.stringify(c.selectorTexts||{},null,2))+\'</textarea><small class="muted">برای تغییر نوشته‌های دلخواه هر صفحه، انتخابگر عنصر را در سمت چپ و متن جدید را در سمت راست JSON وارد کن. پس از هر بار بازشدن صفحه هم اعمال می‌شود.</small></div><div class="actions"><button class="btn">ذخیره سراسری متن‌ها</button></div></form></div>';
+$("copyForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),value={...c};fields.forEach(([k])=>{const v=String(f.get(k)||"").trim();if(v)value[k]=v;else delete value[k]});value.selectorTexts={...(c.selectorTexts||{})};extraTextFields.forEach(([k,label,selector,defaultText])=>{value.selectorTexts[selector]=String(f.get(k)||"").trim()||defaultText});const raw=String(f.get("advanced")||"").trim(),selectorRaw=String(f.get("selectorTexts")||"").trim();if(raw){try{Object.assign(value,JSON.parse(raw))}catch(err){toast("ساختار JSON معتبر نیست");return}}if(selectorRaw){try{value.selectorTexts=JSON.parse(selectorRaw);if(!value.selectorTexts||Array.isArray(value.selectorTexts)||typeof value.selectorTexts!=="object")throw Error("object required")}catch(err){toast("JSON انتخابگرها معتبر نیست");return}}const z=await db.from("site_settings").upsert({key:"content",value,updated_by:S.user.id});if(z.error)throw z.error;applySiteSettings(value);toast("متن‌های سراسری ذخیره شدند");renderAdmin("content")};
 }
 if(v==="departments"){
 const [r,p,m]=await Promise.all([
@@ -111,21 +129,27 @@ $("adminView").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(
 const mahdyarHistoryUrl=location.pathname+location.search+"#mahdyar";
 history.replaceState({mahdyar:true,home:true},"",mahdyarHistoryUrl);
 history.pushState({mahdyar:true,home:true},"",mahdyarHistoryUrl);
+let backBusy=false;
+const softBack=(target,callback)=>{
+  if(backBusy)return;backBusy=true;
+  target.classList.remove("soft-back-in");void target.offsetWidth;target.classList.add("soft-back-in");
+  setTimeout(()=>{callback();target.classList.remove("soft-back-in");backBusy=false},210);
+};
 window.addEventListener("popstate",()=>{
   const memberSidebar=$("sidebar"),adminSidebar=$("adminSidebar");
   if(memberSidebar?.classList.contains("open"))memberSidebar.classList.remove("open");
   else if(adminSidebar?.classList.contains("open"))adminSidebar.classList.remove("open");
   else if(!$("login").classList.contains("hidden")){
-    $("login").classList.add("hidden");
-    $("welcome").classList.remove("hidden","leaving");
+    softBack($("login"),()=>{$("login").classList.add("hidden");$("welcome").classList.remove("hidden","leaving")});
   }else if(!$("adminApp").classList.contains("hidden")){
-    if(S.adminView!=="overview")renderAdmin("overview");
+    if(S.adminView!=="overview")softBack($("adminView"),()=>renderAdmin("overview"));
   }else if(!$("app").classList.contains("hidden")){
-    if(S.view!=="dashboard")render("dashboard");
+    if(S.view!=="dashboard")softBack($("view"),()=>render("dashboard"));
   }
-  /* Re-arm the history guard so Back on the home screen never exits the app. */
+  /* Always restore a forward history entry so Android Back stays inside the app. */
   history.pushState({mahdyar:true,home:true},"",mahdyarHistoryUrl);
 });
+window.addEventListener("pageshow",()=>{history.pushState({mahdyar:true,home:true},"",mahdyarHistoryUrl)});
 /* Soft water-ripple feedback on every tappable control. */
 const applySelectorTexts=()=>{const map=window.MAHDYAR_SELECTOR_TEXTS||{};Object.entries(map).forEach(([selector,value])=>{try{document.querySelectorAll(selector).forEach(el=>{if(el.textContent!==String(value))el.textContent=String(value)})}catch(e){console.warn("Invalid text selector:",selector)}})};
 new MutationObserver(()=>applySelectorTexts()).observe(document.documentElement,{subtree:true,childList:true});

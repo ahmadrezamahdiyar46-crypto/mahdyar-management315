@@ -100,7 +100,7 @@ const extraTextFields=[
 ["chatPlaceholder","راهنمای نوشتن پیام","#chatForm input","پیام خود را بنویسید…"],
 ["chatSendButton","دکمه ارسال پیام","#chatForm button","ارسال"],
 ["documentTitleLabel","برچسب عنوان نامه یا گزارش","#docForm .field:nth-child(1) label","عنوان / موضوع"],
-["documentRecipientLabel","برچسب گیرنده نامه","#docForm .field:nth-child(2) label","گیرنده"],
+["documentRecipientLabel","برچسب گیرنده نامه","#docForm:has(input[name=\"recipient\"]) .field:nth-child(2) label","گیرنده"],
 ["documentBodyLabel","برچسب متن نامه یا گزارش","#docForm .field.full label","متن"],
 ["documentSaveButton","دکمه ذخیره نامه یا گزارش","#docForm .actions button","ذخیره"],
 ["adminLetterSubjectLabel","برچسب موضوع نامه مدیریت","#adminLetterForm .field:nth-child(1) label","موضوع نامه"],
@@ -168,7 +168,7 @@ window.addEventListener("popstate",()=>{
 });
 window.addEventListener("pageshow",()=>{history.pushState({mahdyar:true,home:true},"",mahdyarHistoryUrl)});
 /* Soft water-ripple feedback on every tappable control. */
-const applySelectorTexts=()=>{const map=window.MAHDYAR_SELECTOR_TEXTS||{};Object.entries(map).forEach(([selector,value])=>{try{document.querySelectorAll(selector).forEach(el=>{if(el.textContent!==String(value))el.textContent=String(value)})}catch(e){console.warn("Invalid text selector:",selector)}})};
+const applySelectorTexts=()=>{const map=window.MAHDYAR_SELECTOR_TEXTS||{};Object.entries(map).forEach(([selector,value])=>{try{document.querySelectorAll(selector).forEach(el=>{if(el.matches("input,textarea")){if(el.placeholder!==String(value))el.placeholder=String(value)}else if(el.textContent!==String(value))el.textContent=String(value)})}catch(e){console.warn("Invalid text selector:",selector)}})};
 new MutationObserver(()=>applySelectorTexts()).observe(document.documentElement,{subtree:true,childList:true});
 document.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const r=b.getBoundingClientRect(),s=document.createElement("span");s.className="tap-ripple";s.style.left=(e.clientX-r.left)+"px";s.style.top=(e.clientY-r.top)+"px";b.appendChild(s);s.addEventListener("animationend",()=>s.remove(),{once:true})});
 loadSiteSettings().catch(console.warn);

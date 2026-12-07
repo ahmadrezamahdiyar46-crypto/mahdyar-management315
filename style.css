@@ -185,3 +185,23 @@ input:focus,select:focus,textarea:focus{
 /* Smooth return animation for Android system Back navigation */
 .soft-back-in{animation:mahdyarSoftBack .24s cubic-bezier(.2,.8,.2,1) both;transform-origin:center}
 @keyframes mahdyarSoftBack{0%{opacity:.55;transform:translateY(12px) scale(.985);filter:blur(2px)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+
+/* Mobile-first bottom navigation: replace sidebar page buttons on phones */
+.phone-bottom-nav{display:none}
+@keyframes phonePageEnter{0%{opacity:.45;transform:translateY(12px);filter:blur(2px)}100%{opacity:1;transform:translateY(0);filter:blur(0)}}
+.phone-page-enter{animation:phonePageEnter .28s cubic-bezier(.2,.8,.2,1) both}
+@media(max-width:720px){
+  .phone-bottom-nav{display:flex;position:fixed;z-index:45;right:10px;left:10px;bottom:calc(8px + env(safe-area-inset-bottom));min-height:66px;align-items:stretch;justify-content:space-around;gap:2px;padding:7px 5px;border:1px solid rgba(208,190,143,.5);border-radius:21px;background:rgba(5,48,40,.96);box-shadow:0 12px 35px rgba(2,27,22,.28),inset 0 1px rgba(255,255,255,.13);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  .phone-bottom-nav::-webkit-scrollbar{display:none}
+  .phone-bottom-nav button{flex:1 0 0;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid transparent;border-radius:14px;background:transparent;color:#d9e7dc;padding:4px 2px;white-space:nowrap;overflow:hidden;transition:background .24s,color .24s,transform .24s}
+  .phone-bottom-nav button.active{background:linear-gradient(145deg,rgba(226,201,143,.2),rgba(226,201,143,.08));border-color:rgba(226,201,143,.32);color:#f3d994;transform:translateY(-2px)}
+  .phone-nav-icon{font-size:20px;line-height:1;font-weight:700}
+  .phone-bottom-nav small{font-family:inherit;font-size:clamp(8px,2.1vw,10px);font-weight:700;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  #nav,#adminMenuNav{display:none!important}
+  .app aside,.admin-sidebar{padding-bottom:100px}
+  .main,.admin-main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  #view,.admin-view{padding-bottom:12px}
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){.phone-bottom-nav{right:6px;left:6px;gap:0;padding:6px 3px}.phone-bottom-nav button{padding-inline:1px}.phone-nav-icon{font-size:18px}.phone-bottom-nav small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.phone-page-enter{animation:none!important}}

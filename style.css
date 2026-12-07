@@ -74,3 +74,101 @@ button>*{position:relative;z-index:1}
 .admin-view .field textarea{min-height:84px}
 .admin-view .member-pick:has(input:disabled){opacity:.5}
 @media(max-width:640px){.member-picks{max-height:190px}.member-pick{grid-template-columns:20px 1fr auto;font-size:.78rem}}
+
+
+/* Mahdyar premium surface system: refined depth, layered borders and responsive cards */
+:root{
+  --surface-border:rgba(255,255,255,.92);
+  --surface-shadow:0 12px 30px rgba(8,48,38,.075),0 3px 9px rgba(8,48,38,.035),inset 0 1px 0 rgba(255,255,255,.95);
+  --surface-shadow-hover:0 24px 54px rgba(8,48,38,.14),0 8px 18px rgba(8,48,38,.07),inset 0 1px 0 rgba(255,255,255,.98);
+}
+.stat,.panel,.item,.admin-view .panel,.admin-view .admin-kpi,.admin-view .item{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid transparent;
+  background:
+    linear-gradient(148deg,rgba(255,255,255,.98),rgba(247,251,247,.94)) padding-box,
+    linear-gradient(132deg,rgba(205,174,105,.48),rgba(255,255,255,.96) 34%,rgba(24,116,91,.18) 72%,rgba(205,174,105,.28)) border-box;
+  border-radius:22px;
+  box-shadow:var(--surface-shadow);
+  transition:transform .34s cubic-bezier(.2,.8,.2,1),box-shadow .34s,border-color .34s,background .34s;
+}
+.stat:before,.panel:before,.item:before,.admin-view .admin-kpi:before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:170px;height:170px;
+  top:-112px;left:-88px;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(212,184,121,.17),rgba(212,184,121,0) 70%);
+  pointer-events:none;
+}
+.stat:after,.panel:after,.item:after,.admin-view .admin-kpi:after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  inset:7px;
+  border:1px solid rgba(255,255,255,.62);
+  border-radius:16px;
+  pointer-events:none;
+}
+.stat:hover,.panel:hover,.item:hover,.admin-view .panel:hover,.admin-view .admin-kpi:hover,.admin-view .item:hover{
+  transform:translateY(-5px) perspective(900px) rotateX(.6deg);
+  box-shadow:var(--surface-shadow-hover);
+}
+.stat{padding:21px 20px}
+.panel{padding:22px}
+.item{padding:20px}
+.item h4,.item p,.item small,.item button,.panel>* ,.stat>*{position:relative;z-index:1}
+.hero{
+  border:1px solid rgba(229,199,131,.5);
+  box-shadow:0 24px 55px rgba(4,48,39,.2),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.hero:before{
+  content:"";position:absolute;inset:9px;border:1px solid rgba(240,219,166,.18);
+  border-radius:18px;pointer-events:none;
+}
+.section-head{align-items:center}
+.section-head h3{display:flex;align-items:center;gap:10px}
+.section-head h3:before{content:"";width:4px;height:21px;border-radius:8px;background:linear-gradient(180deg,#d9bd7a,#0d705b);box-shadow:0 2px 9px rgba(13,112,91,.22)}
+.empty{
+  border:1px solid rgba(19,111,85,.16);
+  background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(240,247,241,.92));
+  border-radius:22px;
+  box-shadow:inset 0 1px 0 #fff,0 12px 28px rgba(8,48,38,.045);
+}
+.bubble{
+  border:1px solid rgba(17,103,79,.14);
+  background:linear-gradient(145deg,#fff,#f0f7f1);
+  border-radius:18px 18px 6px 18px;
+  box-shadow:0 8px 22px rgba(8,48,38,.055),inset 0 1px 0 #fff;
+}
+.admin-view .admin-kpi{padding:22px}
+.admin-view .table-wrap{
+  border:1px solid rgba(19,111,85,.16);
+  border-radius:20px;
+  box-shadow:0 12px 28px rgba(8,48,38,.055);
+}
+.btn,.primary,.welcome-enter,.login-submit{
+  box-shadow:0 10px 24px rgba(7,67,53,.17),inset 0 1px 0 rgba(255,255,255,.22);
+  transition:transform .25s,box-shadow .25s,filter .25s;
+}
+.btn:hover,.primary:hover,.login-submit:hover{transform:translateY(-2px);filter:saturate(1.08);box-shadow:0 15px 30px rgba(7,67,53,.22),inset 0 1px 0 rgba(255,255,255,.25)}
+input,select,textarea{
+  border-radius:14px!important;
+  border-color:#dce8df!important;
+  box-shadow:inset 0 1px 3px rgba(9,53,40,.035);
+}
+input:focus,select:focus,textarea:focus{
+  border-color:#b99754!important;
+  box-shadow:0 0 0 4px rgba(201,164,91,.14),0 8px 20px rgba(9,53,40,.06)!important;
+}
+@media(max-width:680px){
+  .stat,.panel,.item,.admin-view .panel,.admin-view .admin-kpi,.admin-view .item{border-radius:19px}
+  .panel{padding:17px}
+  .item{padding:17px}
+}
+@media(prefers-reduced-motion:reduce){
+  .stat:hover,.panel:hover,.item:hover,.admin-view .panel:hover,.admin-view .admin-kpi:hover,.admin-view .item:hover{transform:none}
+}

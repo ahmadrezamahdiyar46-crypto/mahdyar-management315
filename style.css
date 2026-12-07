@@ -40,3 +40,20 @@
 .motion-off *, .motion-off *:before, .motion-off *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 
 :root{--motion-duration:260ms}*{transition-duration:var(--motion-duration)}.welcome-screen.leaving .welcome-content{animation:welcomeExit .38s ease-in both}.welcome-screen.leaving .welcome-orbit{opacity:0;transition:opacity .3s}@keyframes welcomeExit{to{opacity:0;transform:translateY(-18px) scale(1.03);filter:blur(7px)}}.depth-off .brand-emblem,.depth-off .login-emblem{filter:none;animation:none}.depth-off .welcome-orbit{animation:none}
+
+
+/* Mahdyar tactile motion, text palette and depth layer */
+:root{--text-main:#173d32;--text-muted:#75877f;--text-accent:#9a742f}
+body,.main,.admin-main{color:var(--text-main)}
+.muted,.admin-view td,.stat small,.item p{color:var(--text-muted)}
+.eyebrow,.admin-view th,.admin-menu-label{color:var(--text-accent)}
+button{position:relative;isolation:isolate;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.tap-ripple{position:absolute;z-index:0;width:18px;height:18px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,rgba(255,255,255,.62) 0%,rgba(255,255,255,.27) 45%,transparent 72%);transform:translate(-50%,-50%) scale(0);animation:mahdyarRipple .72s cubic-bezier(.15,.7,.25,1) forwards}
+button>*{position:relative;z-index:1}
+@keyframes mahdyarRipple{to{transform:translate(-50%,-50%) scale(17);opacity:0}}
+.admin-sidebar nav button,.admin-view .panel,.admin-view .admin-kpi,.admin-view .item{transform-style:preserve-3d;transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .28s,border-color .28s}
+.admin-view .panel:hover,.admin-view .admin-kpi:hover,.admin-view .item:hover{transform:translateY(-3px);box-shadow:0 20px 48px rgba(7,53,43,.12)}
+.admin-view input[type=color]{height:46px;min-height:46px;padding:4px;border-radius:12px;cursor:pointer;background:#fff;border:1px solid #e3e9df}
+.admin-view .field label{color:var(--text-main)}
+.welcome-screen,.login-screen{background-color:#041f1b}
+@media(prefers-reduced-motion:reduce){.tap-ripple{display:none!important}.admin-view .panel:hover,.admin-view .admin-kpi:hover,.admin-view .item:hover{transform:none}}

@@ -31,6 +31,7 @@
 </main>
 <div id="app" class="app hidden"><aside id="sidebar"><div class="brand"><div class="logo mini">م</div><div><b>مهدیار</b><small>سامانه مدیریت</small></div></div><div class="user"><b id="userName">عضو</b><small id="userRole"></small></div><label class="side-label">واحد فعال</label><select id="department"></select><nav id="nav">
 <button data-view="dashboard" class="active">⌂　پیشخوان</button><button data-view="inventory">▤　انبار تجهیزات</button><button data-view="lending">↗　امانت‌دهی</button><button data-view="received">↙　امانت‌گیری</button><button data-view="chat">◉　گفت‌وگو</button><button data-view="reports">▧　گزارش‌ها</button><button data-view="letters">✉　نامه‌ها</button><button data-view="management" id="adminNav" class="hidden">⚙　مدیریت سامانه</button></nav><button id="logout" class="logout">خروج از حساب</button></aside>
+<nav id="memberBottomNav" class="phone-bottom-nav" aria-label="ناوبری پنل اعضا"></nav>
 <section class="main"><header><button id="menu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار</p><h2 id="title">پیشخوان</h2></div><button id="refresh" class="refresh">↻</button><button id="logoutTop" class="header-logout">خروج</button></header><div id="view"></div><footer>گروه جهادی مهدیار • نسخه آغازین سامانه</footer></section></div><div id="adminApp" class="admin-app hidden">
   <aside id="adminSidebar" class="admin-sidebar">
     <div class="brand admin-brand"><div class="logo mini">م</div><div><b>مهدیار</b><small>مرکز مدیریت سامانه</small></div></div>
@@ -39,6 +40,7 @@
     <nav id="adminMenuNav"><button data-admin-view="overview" class="active">◈　نمای کلی</button><button data-admin-view="sessions">◷　نشست‌وبرخاست‌ها</button><button data-admin-view="content">✎　مدیریت متن‌ها</button><button data-admin-view="departments">▦　مدیریت بخش‌های هیئت</button><button data-admin-view="appearance">✧　قالب و رنگ‌بندی</button><button data-admin-view="letters">▤　نامه‌ها</button><button data-admin-view="chat">◉　مدیریت چت</button></nav>
     <button id="adminLogout" class="logout">خروج از حساب</button>
   </aside>
+  <nav id="adminBottomNav" class="phone-bottom-nav admin-phone-bottom-nav" aria-label="ناوبری پنل مدیریت"></nav>
   <section class="admin-main"><header class="admin-header"><button id="adminMenu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار / مدیریت کل</p><h2 id="adminTitle">نمای کلی</h2></div><span class="admin-secure">● اتصال امن</span><button id="adminLogoutTop" class="header-logout">خروج از حساب</button></header>
     <div id="adminView" class="admin-view"></div><footer>مرکز مدیریت مستقل سامانه مهدیار</footer></section>
 </div><div id="toast" class="toast"></div><script src="./app.js"></script></body></html>

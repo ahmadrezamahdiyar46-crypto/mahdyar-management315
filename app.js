@@ -105,9 +105,25 @@ $("adminView").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(
 }
 }catch(e){console.error(e);$("adminView").innerHTML='<div class="empty">خطا: '+esc(e.message)+'</div>'}
 }
-/* Android/browser Back: return to the current panel home instead of leaving the app. */
-history.replaceState({mahdyar:true},"",location.pathname+location.search+"#mahdyar");
-window.addEventListener("popstate",()=>{if(!$("login").classList.contains("hidden")){$("login").classList.add("hidden");$("welcome").classList.remove("hidden","leaving")}else if(!$("adminApp").classList.contains("hidden")){if(S.adminView!=="overview")renderAdmin("overview")}else if(!$("app").classList.contains("hidden")){if(S.view!=="dashboard")render("dashboard")}history.pushState({mahdyar:true},"",location.pathname+location.search+"#mahdyar")});
+/* Android/browser Back: keep the app shell alive and navigate softly to its home view. */
+const mahdyarHistoryUrl=location.pathname+location.search+"#mahdyar";
+history.replaceState({mahdyar:true,home:true},"",mahdyarHistoryUrl);
+history.pushState({mahdyar:true,home:true},"",mahdyarHistoryUrl);
+window.addEventListener("popstate",()=>{
+  const memberSidebar=$("sidebar"),adminSidebar=$("adminSidebar");
+  if(memberSidebar?.classList.contains("open"))memberSidebar.classList.remove("open");
+  else if(adminSidebar?.classList.contains("open"))adminSidebar.classList.remove("open");
+  else if(!$("login").classList.contains("hidden")){
+    $("login").classList.add("hidden");
+    $("welcome").classList.remove("hidden","leaving");
+  }else if(!$("adminApp").classList.contains("hidden")){
+    if(S.adminView!=="overview")renderAdmin("overview");
+  }else if(!$("app").classList.contains("hidden")){
+    if(S.view!=="dashboard")render("dashboard");
+  }
+  /* Re-arm the history guard so Back on the home screen never exits the app. */
+  history.pushState({mahdyar:true,home:true},"",mahdyarHistoryUrl);
+});
 /* Soft water-ripple feedback on every tappable control. */
 const applySelectorTexts=()=>{const map=window.MAHDYAR_SELECTOR_TEXTS||{};Object.entries(map).forEach(([selector,value])=>{try{document.querySelectorAll(selector).forEach(el=>{if(el.textContent!==String(value))el.textContent=String(value)})}catch(e){console.warn("Invalid text selector:",selector)}})};
 new MutationObserver(()=>applySelectorTexts()).observe(document.documentElement,{subtree:true,childList:true});

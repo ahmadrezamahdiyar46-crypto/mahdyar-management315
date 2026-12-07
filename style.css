@@ -57,3 +57,20 @@ button>*{position:relative;z-index:1}
 .admin-view .field label{color:var(--text-main)}
 .welcome-screen,.login-screen{background-color:#041f1b}
 @media(prefers-reduced-motion:reduce){.tap-ripple{display:none!important}.admin-view .panel:hover,.admin-view .admin-kpi:hover,.admin-view .item:hover{transform:none}}
+
+
+/* Department membership editor and live color preview */
+.member-picks{display:grid;gap:7px;margin-top:12px;padding:12px;border:1px solid rgba(17,91,72,.14);border-radius:14px;background:rgba(13,86,67,.035);max-height:230px;overflow:auto}
+.member-picks>b{font-size:.9rem;color:var(--text-main)}
+.member-pick{display:grid;grid-template-columns:20px 1fr auto;align-items:center;gap:8px;padding:7px 8px;border-radius:9px;background:rgba(255,255,255,.62);font-size:.83rem}
+.member-pick input,.inline-check input{width:17px;height:17px;accent-color:var(--green)}
+.member-pick small{color:var(--text-muted)}
+.inline-check{display:flex;align-items:center;gap:8px;margin-top:12px}
+.admin-color-preview{display:grid;gap:8px;margin-top:16px;padding:20px;border-radius:18px;border:1px solid rgba(201,164,91,.3);background:linear-gradient(135deg,#0a5547,#082d28);color:#f6f0df;box-shadow:0 16px 40px rgba(5,35,28,.16)}
+.admin-color-preview strong{font-size:1.15rem;color:var(--preview-gold,#c9a45b)}
+.admin-color-preview p{color:var(--preview-text,#e9e5d7)}
+.admin-color-preview small{color:var(--preview-muted,#c3c8bd)}
+.admin-color-preview button{justify-self:start;border:0;border-radius:999px;padding:9px 18px;background:var(--preview-gold,#c9a45b);color:#152f27}
+.admin-view .field textarea{min-height:84px}
+.admin-view .member-pick:has(input:disabled){opacity:.5}
+@media(max-width:640px){.member-picks{max-height:190px}.member-pick{grid-template-columns:20px 1fr auto;font-size:.78rem}}

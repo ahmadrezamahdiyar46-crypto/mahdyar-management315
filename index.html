@@ -6,8 +6,39 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body>
-<div class="glow"></div><main id="login" class="login"><section class="login-card"><div class="logo">م</div><p class="eyebrow">گروه جهادی مهدیار</p><h1>سامانه مدیریت مهدیار</h1><p class="muted">ورود اعضا و مدیران مجموعه</p>
-<form id="loginForm"><label>ایمیل حساب</label><input id="email" type="email" autocomplete="username" placeholder="name@mahdyar.ir" required><label>رمز عبور</label><input id="password" type="password" autocomplete="current-password" required><button class="primary">ورود به سامانه</button><p id="loginError" class="error"></p></form><small>ایمیل روی این دستگاه ذخیره می‌شود؛ رمز عبور ذخیره نمی‌شود.</small></section></main>
+<div class="glow"></div><main id="welcome" class="welcome-screen">
+  <div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div>
+  <div class="welcome-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <section class="welcome-content">
+    <div class="brand-emblem" aria-label="نشان گروه جهادی مهدیار"><div class="emblem-inner"><span>م</span></div><i class="emblem-star">✦</i></div>
+    <p class="welcome-kicker">گروه جهادی مهدیار</p><h1>به مهدیار خوش آمدید</h1>
+    <p class="welcome-subtitle">همراهی، خدمت و همدلی</p><div class="welcome-divider"><span></span><b>✧</b><span></span></div>
+    <button id="enterPanel" class="welcome-enter"><span>ورود به پنل</span><b>←</b></button>
+    <small class="welcome-footnote">سامانه یکپارچه مدیریت گروه جهادی مهدیار</small>
+  </section><div class="welcome-corner corner-a"></div><div class="welcome-corner corner-b"></div>
+</main>
+<main id="login" class="login login-screen hidden">
+  <button id="backWelcome" class="back-welcome" type="button">→ <span>بازگشت</span></button>
+  <div class="login-scene"><div class="login-decoration decoration-left"></div><div class="login-decoration decoration-right"></div>
+    <section class="login-card"><div class="login-emblem"><div class="emblem-inner"><span>م</span></div><i>✦</i></div>
+      <p class="eyebrow">احراز هویت اعضا</p><h1>ورود به حساب کاربری</h1><p class="muted">به فضای اختصاصی گروه جهادی مهدیار وارد شوید</p>
+      <form id="loginForm"><label for="email">ایمیل حساب</label><div class="input-shell"><span>✉</span><input id="email" type="email" autocomplete="username" placeholder="name@mahdyar.ir" required></div>
+        <label for="password">رمز عبور</label><div class="input-shell"><span>◇</span><input id="password" type="password" autocomplete="current-password" placeholder="رمز عبور حساب" required><button id="togglePassword" type="button" aria-label="نمایش رمز عبور">◉</button></div>
+        <button class="primary login-submit"><span>ورود امن به سامانه</span><b>←</b></button><p id="loginError" class="error" role="alert"></p></form>
+      <small class="login-privacy">اطلاعات ورود شما با اتصال امن بررسی می‌شود؛ رمز عبور روی دستگاه ذخیره نمی‌شود.</small>
+    </section>
+  </div>
+</main>
 <div id="app" class="app hidden"><aside id="sidebar"><div class="brand"><div class="logo mini">م</div><div><b>مهدیار</b><small>سامانه مدیریت</small></div></div><div class="user"><b id="userName">عضو</b><small id="userRole"></small></div><label class="side-label">واحد فعال</label><select id="department"></select><nav id="nav">
 <button data-view="dashboard" class="active">⌂　پیشخوان</button><button data-view="inventory">▤　انبار تجهیزات</button><button data-view="lending">↗　امانت‌دهی</button><button data-view="received">↙　امانت‌گیری</button><button data-view="chat">◉　گفت‌وگو</button><button data-view="reports">▧　گزارش‌ها</button><button data-view="letters">✉　نامه‌ها</button><button data-view="management" id="adminNav" class="hidden">⚙　مدیریت سامانه</button></nav><button id="logout" class="logout">خروج از حساب</button></aside>
-<section class="main"><header><button id="menu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار</p><h2 id="title">پیشخوان</h2></div><button id="refresh" class="refresh">↻</button></header><div id="view"></div><footer>گروه جهادی مهدیار • نسخه آغازین سامانه</footer></section></div><div id="toast" class="toast"></div><script src="./app.js"></script></body></html>
+<section class="main"><header><button id="menu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار</p><h2 id="title">پیشخوان</h2></div><button id="refresh" class="refresh">↻</button></header><div id="view"></div><footer>گروه جهادی مهدیار • نسخه آغازین سامانه</footer></section></div><div id="adminApp" class="admin-app hidden">
+  <aside id="adminSidebar" class="admin-sidebar">
+    <div class="brand admin-brand"><div class="logo mini">م</div><div><b>مهدیار</b><small>مرکز مدیریت سامانه</small></div></div>
+    <div class="admin-identity"><span class="admin-crown">✦</span><div><b id="adminUserName">مدیر سامانه</b><small>مدیریت کل</small></div></div>
+    <p class="admin-menu-label">مرکز فرماندهی</p>
+    <nav id="adminMenuNav"><button data-admin-view="overview" class="active">◈　نمای کلی</button><button data-admin-view="sessions">◷　نشست‌وبرخاست‌ها</button><button data-admin-view="content">✎　مدیریت متن‌ها</button><button data-admin-view="departments">▦　مدیریت واحدها</button><button data-admin-view="appearance">✧　قالب و رنگ‌بندی</button><button data-admin-view="letters">▤　نامه‌ها</button><button data-admin-view="chat">◉　مدیریت چت</button></nav>
+    <button id="adminLogout" class="logout">خروج از حساب</button>
+  </aside>
+  <section class="admin-main"><header class="admin-header"><button id="adminMenu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار / مدیریت کل</p><h2 id="adminTitle">نمای کلی</h2></div><span class="admin-secure">● اتصال امن</span></header>
+    <div id="adminView" class="admin-view"></div><footer>مرکز مدیریت مستقل سامانه مهدیار</footer></section>
+</div><div id="toast" class="toast"></div><script src="./app.js"></script></body></html>

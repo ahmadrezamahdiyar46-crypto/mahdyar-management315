@@ -2,7 +2,7 @@
 const URL="https://xmcgqvjrvfqwbycaizfq.supabase.co",KEY="sb_publishable_LK5pyhUstewxqsubABxj4A_Y3NzDHIt";
 const VAPID_PUBLIC_KEY="BDk3JUWtpi5QKcuhsNBqSmV6WFW40z1hqI0V52_PWq3nK6GHPZgR4Gxs8n3sXQf4BtPbCDXF-tj7WQeWxX-DhlU";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null,siteSettingsChannel:null,siteSettingsRefreshAt:0};
+const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null,siteSettingsChannel:null,siteSettingsPoll:null,siteSettingsRefreshAt:0};
 const titles={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها",management:"مدیریت سامانه"};
 const memberNavLabels={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -45,7 +45,7 @@ async function switchAdminDepartmentPanel(id){if(S.profile?.role!=="super_admin"
 async function returnToAdmin(){if(!S.adminInMemberPanel)return;S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");await renderAdmin(S.adminView||"overview")}
 $("nav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("menu").onclick=()=>$("sidebar").classList.toggle("open");$("refresh").onclick=()=>render(S.view);
-async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}if(S.siteSettingsChannel){db.removeChannel(S.siteSettingsChannel);S.siteSettingsChannel=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
+async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}if(S.siteSettingsChannel){db.removeChannel(S.siteSettingsChannel);S.siteSettingsChannel=null}if(S.siteSettingsPoll){clearInterval(S.siteSettingsPoll);S.siteSettingsPoll=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
 $("logout").onclick=signOutApp;$("adminLogout").onclick=signOutApp;$("logoutTop").onclick=()=>signOutApp();$("adminLogoutTop").onclick=()=>signOutApp();
 function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
@@ -387,6 +387,10 @@ async function loadSiteSettings(){
  return {content:c,appearance:t};
 }
 function subscribeToSiteSettings(){
+ if(S.siteSettingsPoll)clearInterval(S.siteSettingsPoll);
+ S.siteSettingsPoll=setInterval(()=>{
+  if(S.user&&document.visibilityState==="visible")loadSiteSettings().catch(error=>console.warn("Settings sync fallback:",error));
+ },45000);
  if(S.siteSettingsChannel)db.removeChannel(S.siteSettingsChannel);
  S.siteSettingsChannel=db.channel("mahdyar-global-site-settings")
   .on("postgres_changes",{event:"*",schema:"public",table:"site_settings"},async payload=>{

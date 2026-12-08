@@ -23,6 +23,7 @@ db.from("departments").select("id,code,name_fa,sort_order,is_active").order("sor
 ]);
 if(p.error||m.error||d.error)throw(p.error||m.error||d.error);
 S.profile=p.data;if(!S.profile||!S.profile.is_active)throw Error("حساب غیرفعال است");S.sessionRevocationBaseline=S.profile.session_revoked_at||null;
+if(window.MahdyarNative&&window.MahdyarNative.hasNotificationPermission()){const nativeToken=window.MahdyarNative.getFcmToken();if(nativeToken)registerNativeFcmToken(nativeToken).catch(error=>console.warn("FCM token registration:",error));}
 const admin=S.profile.role==="super_admin",ids=(m.data||[]).map(x=>x.department_id);
 S.depts=admin?d.data:d.data.filter(x=>x.is_active&&ids.includes(x.id));
 if(!S.depts.length)throw Error("برای حساب شما واحد فعالی تعریف نشده است");
@@ -59,7 +60,7 @@ async function switchAdminDepartmentPanel(id){if(S.profile?.role!=="super_admin"
 async function returnToAdmin(){if(!S.adminInMemberPanel)return;S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");await renderAdmin(S.adminView||"overview")}
 $("nav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("menu").onclick=()=>$("sidebar").classList.toggle("open");$("refresh").onclick=()=>render(S.view);
-async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}if(S.siteSettingsChannel){db.removeChannel(S.siteSettingsChannel);S.siteSettingsChannel=null}if(S.siteSettingsPoll){clearInterval(S.siteSettingsPoll);S.siteSettingsPoll=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
+async function signOutApp(forced=false){if(S.user&&window.MahdyarNative){const nativeToken=window.MahdyarNative.getFcmToken();if(nativeToken)await db.from("native_push_tokens").delete().eq("user_id",S.user.id).eq("fcm_token",nativeToken)}if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}if(S.siteSettingsChannel){db.removeChannel(S.siteSettingsChannel);S.siteSettingsChannel=null}if(S.siteSettingsPoll){clearInterval(S.siteSettingsPoll);S.siteSettingsPoll=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
 $("logout").onclick=signOutApp;$("adminLogout").onclick=signOutApp;$("logoutTop").onclick=()=>signOutApp();$("adminLogoutTop").onclick=()=>signOutApp();
 function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
@@ -82,7 +83,7 @@ function urlBase64ToUint8Array(value){
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
 function pushActivationDismissed(){
- try{return !!S.user&&localStorage.getItem("mahdyar_push_enabled_"+S.user.id)==="1"&&("Notification" in window)&&Notification.permission==="granted"}catch(_){return false}
+ try{const saved=!!S.user&&localStorage.getItem("mahdyar_push_enabled_"+S.user.id)==="1";const nativeGranted=!!window.MahdyarNative&&window.MahdyarNative.hasNotificationPermission();const webGranted=("Notification" in window)&&Notification.permission==="granted";return saved&&(nativeGranted||webGranted)}catch(_){return false}
 }
 function deviceNoticeReadIds(){
  try{const raw=localStorage.getItem("mahdyar_notice_reads_"+S.user.id);const ids=JSON.parse(raw||"[]");return new Set(Array.isArray(ids)?ids.map(String):[])}catch(_){return new Set()}
@@ -102,7 +103,32 @@ function updatePushActivationUI(){
  const adminPanel=$("adminPushPanel");
  if(adminPanel)adminPanel.hidden=active;
 }
+async function registerNativeFcmToken(token){
+ if(!S.user||!token||!window.MahdyarNative||!window.MahdyarNative.hasNotificationPermission())return;
+ const saved=await db.from("native_push_tokens").upsert({user_id:S.user.id,fcm_token:token,platform:"android",updated_at:new Date().toISOString()},{onConflict:"fcm_token"});
+ if(saved.error){console.warn("FCM token registration:",saved.error);toast("ثبت دستگاه برای اعلان انجام نشد: "+saved.error.message);return}
+ try{localStorage.setItem("mahdyar_push_enabled_"+S.user.id,"1")}catch(_){}
+ updatePushActivationUI();
+}
+window.MahdyarNativeFcmToken=token=>{registerNativeFcmToken(token).catch(error=>console.warn("FCM token:",error))};
+window.MahdyarNativePermissionResult=granted=>{
+ if(!granted){toast("اجازه اعلان فعال نشد");return}
+ const token=window.MahdyarNative&&window.MahdyarNative.getFcmToken();
+ if(token)registerNativeFcmToken(token).then(()=>toast("اعلان‌های پس‌زمینه این دستگاه فعال شد"));
+ else toast("مجوز فعال شد؛ سرویس اعلان در حال آماده‌سازی است");
+};
 async function enableWebPush(){
+ if(window.MahdyarNative){
+  if(!window.MahdyarNative.hasNotificationPermission()){
+   window.MahdyarNative.requestNotificationPermission();
+   toast("اجازه نمایش اعلان را در پنجره اندروید تأیید کن");
+   return;
+  }
+  const token=window.MahdyarNative.getFcmToken();
+  if(token){await registerNativeFcmToken(token);toast("اعلان‌های پس‌زمینه این دستگاه فعال شد");}
+  else toast("توکن اعلان در حال آماده‌سازی است؛ کمی بعد دوباره امتحان کن");
+  return;
+ }
  const isAndroidWebView=/\bwv\b|Version\/4\.0.*Chrome\//i.test(navigator.userAgent);
  if(isAndroidWebView){
   toast("اعلان پس‌زمینه در نسخه APK هنوز به سرویس بومی اندروید متصل نشده است؛ اعلان‌های داخل برنامه هنگام باز بودن آن دریافت می‌شوند.");

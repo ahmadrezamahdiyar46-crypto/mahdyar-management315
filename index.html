@@ -5,7 +5,7 @@
 <title>سامانه مدیریت مهدیار</title><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./style.css?v=19"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body>
+<link rel="stylesheet" href="./style.css?v=20"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head><body>
 <div class="glow"></div><main id="welcome" class="welcome-screen">
   <div class="welcome-orbit orbit-one"></div><div class="welcome-orbit orbit-two"></div>
   <div class="welcome-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -29,18 +29,18 @@
     </section>
   </div>
 </main>
-<div id="app" class="app hidden"><aside id="sidebar"><div class="brand"><div class="logo mini">م</div><div><b>مهدیار</b><small>سامانه مدیریت</small></div></div><div class="user"><b id="userName">عضو</b><small id="userRole"></small></div><label class="side-label">واحد فعال</label><select id="department"></select><nav id="nav">
+<div id="app" class="app hidden"><aside id="sidebar"><div class="brand"><img class="sidebar-brand-logo" src="./mahdyar-logo.svg?v=20" alt="لوگوی مهدیار"><div><b>مهدیار</b><small>سامانه مدیریت</small></div></div><div class="user"><b id="userName">عضو</b><small id="userRole"></small></div><label class="side-label">واحد فعال</label><select id="department"></select><nav id="nav">
 <button data-view="dashboard" class="active">⌂　پیشخوان</button><button data-view="inventory">▤　انبار تجهیزات</button><button data-view="lending">↗　امانت‌دهی</button><button data-view="received">↙　امانت‌گیری</button><button data-view="chat">◉　گفت‌وگو</button><button data-view="reports">▧　گزارش‌ها</button><button data-view="letters">✉　نامه‌ها</button><button data-view="management" id="adminNav" class="hidden">⚙　مدیریت سامانه</button></nav><button id="logout" class="logout">خروج از حساب</button></aside>
 <nav id="memberBottomNav" class="phone-bottom-nav" aria-label="ناوبری پنل اعضا"></nav>
-<section class="main"><header><button id="menu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار</p><h2 id="title">پیشخوان</h2></div><button id="refresh" class="refresh">↻</button><button id="adminReturn" class="header-logout hidden" type="button">بازگشت مدیریت</button><button id="logoutTop" class="header-logout">خروج</button></header><div id="view"></div><footer>گروه جهادی مهدیار • نسخه آغازین سامانه</footer></section></div><div id="adminApp" class="admin-app hidden">
+<section class="main"><header><img class="header-brand-logo" src="./mahdyar-logo.svg?v=20" alt="لوگوی مهدیار"><button id="menu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار</p><h2 id="title">پیشخوان</h2></div><button id="refresh" class="refresh">↻</button><button id="adminReturn" class="header-logout hidden" type="button">بازگشت مدیریت</button><button id="logoutTop" class="header-logout">خروج</button></header><div id="view"></div><footer>گروه جهادی مهدیار • نسخه آغازین سامانه</footer></section></div><div id="adminApp" class="admin-app hidden">
   <aside id="adminSidebar" class="admin-sidebar">
-    <div class="brand admin-brand"><div class="logo mini">م</div><div><b>مهدیار</b><small>مرکز مدیریت سامانه</small></div></div>
+    <div class="brand admin-brand"><img class="sidebar-brand-logo" src="./mahdyar-logo.svg?v=20" alt="لوگوی مهدیار"><div><b>مهدیار</b><small>مرکز مدیریت سامانه</small></div></div>
     <div class="admin-identity"><span class="admin-crown">✦</span><div><b id="adminUserName">مدیر سامانه</b><small>مدیریت کل</small></div></div>
     <p class="admin-menu-label">مرکز فرماندهی</p>
     <nav id="adminMenuNav"><button data-admin-view="overview" class="active">◈　نمای کلی</button><button data-admin-view="sessions">◷　نشست‌وبرخاست‌ها</button><button data-admin-view="content">✎　مدیریت متن‌ها</button><button data-admin-view="departments">▦　مدیریت بخش‌های هیئت</button><button data-admin-view="appearance">✧　قالب و رنگ‌بندی</button><button data-admin-view="letters">▤　نامه‌ها</button><button data-admin-view="chat">◉　مدیریت چت</button></nav><p class="admin-menu-label">ورود به پنل واحدها</p><nav id="adminPanelAccess" class="admin-panel-access"></nav>
     <button id="adminLogout" class="logout">خروج از حساب</button>
   </aside>
   <nav id="adminBottomNav" class="phone-bottom-nav admin-phone-bottom-nav" aria-label="ناوبری پنل مدیریت"></nav>
-  <section class="admin-main"><header class="admin-header"><button id="adminMenu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار / مدیریت کل</p><h2 id="adminTitle">نمای کلی</h2></div><span class="admin-secure">● اتصال امن</span><button id="adminLogoutTop" class="header-logout">خروج از حساب</button></header>
+  <section class="admin-main"><header class="admin-header"><img class="header-brand-logo" src="./mahdyar-logo.svg?v=20" alt="لوگوی مهدیار"><button id="adminMenu" class="menu">☰</button><div><p class="eyebrow">گروه جهادی مهدیار / مدیریت کل</p><h2 id="adminTitle">نمای کلی</h2></div><span class="admin-secure">● اتصال امن</span><button id="adminLogoutTop" class="header-logout">خروج از حساب</button></header>
     <div id="adminView" class="admin-view"></div><footer>مرکز مدیریت مستقل سامانه مهدیار</footer></section>
-</div><div id="toast" class="toast"></div><script src="./app.js?v=19"></script></body></html>
+</div><div id="toast" class="toast"></div><script src="./app.js?v=20"></script></body></html>

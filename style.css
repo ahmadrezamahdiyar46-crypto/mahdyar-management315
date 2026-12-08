@@ -279,7 +279,7 @@ input:focus,select:focus,textarea:focus{
 }
 
 /* Apply the saved cover image to the welcome screen */
-.welcome-screen{background-image:linear-gradient(115deg,rgba(3,27,23,.88),rgba(4,45,37,.68)),var(--welcome-cover-image,none)!important;background-position:center;background-size:cover;background-repeat:no-repeat}
+.welcome-screen{background-image:linear-gradient(115deg,color-mix(in srgb,var(--welcome-base,#041f1b) 88%,transparent),color-mix(in srgb,var(--welcome-base,#041f1b) 68%,transparent)),var(--welcome-cover-image,none)!important;background-position:center;background-size:cover;background-repeat:no-repeat}
 
 .admin-inventory-summary{margin-top:18px}.admin-inventory-summary .table-wrap,.report-paper .table-wrap{overflow:auto}
 .report-generator{margin-bottom:16px}.report-controls{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin:15px 0}
@@ -287,3 +287,9 @@ input:focus,select:focus,textarea:focus{
 .report-paper{background:#fff;border:1px solid #e5e9e3;border-radius:14px;padding:16px;overflow-wrap:anywhere}.report-paper h3{text-align:center;color:#145747;margin:0 0 8px}.report-paper h4{text-align:center;margin:0 0 8px}.report-paper>p{text-align:center;color:#68776e;font-size:11px}.report-paper table{width:100%;border-collapse:collapse;font-size:11px}.report-paper th,.report-paper td{padding:8px;border:1px solid #dfe6df;text-align:right}
 .doc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.doc-actions button{font-size:11px}
 @media(max-width:600px){.report-controls{align-items:stretch;flex-direction:column}.report-controls>*{width:100%}.doc-actions button{flex:1 1 42%}}
+
+/* Version 19: official Mahdyar logo and live cover palette */
+.brand-logo{display:block;width:min(210px,58vw);max-height:220px;object-fit:contain;margin:0 auto 18px;filter:drop-shadow(0 10px 24px rgba(0,0,0,.2))}
+.login-brand-logo{display:block;width:118px;height:136px;object-fit:contain;margin:0 auto 14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.15))}
+.welcome-screen{background-color:var(--welcome-base,#041f1b)}
+@media(max-width:600px){.brand-logo{width:min(180px,54vw);max-height:190px}.login-brand-logo{width:98px;height:114px}}

@@ -267,9 +267,35 @@ const totalItems=items.data.reduce((n,x)=>n+Number(x.quantity_total||0),0),total
 $("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>نمای کلی و آمار تجهیزات همه واحدها؛ این بخش فقط برای مشاهده و نظارت است.</p></div><div class="admin-kpis">'+[["نشست‌ها",sessions.count||0],["واحدها",departments.data.length],["پیام‌ها",messages.count||0],["نامه‌ها",letters.count||0],["مجموع تعداد تجهیزات",totalItems],["تعداد موجود",totalAvailable]].map(x=>'<div class="admin-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join("")+'</div>';
 }
 if(v==="sessions"){
-const [r,u]=await Promise.all([db.from("app_sessions").select("user_id,signed_in_at,signed_out_at,last_seen_at,user_agent,profiles(display_name)").order("signed_in_at",{ascending:false}).limit(150),db.from("profiles").select("id,display_name,role,is_active,session_revoked_at").order("display_name")]);if(r.error||u.error)throw(r.error||u.error);
-$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">گزارش ورود و خروج</h3><p class="muted">نشست بدون زمان خروج ممکن است همچنان فعال باشد یا مرورگر غیرعادی بسته شده باشد.</p><div class="table-wrap"><table><thead><tr><th>کاربر</th><th>ورود</th><th>خروج</th><th>دستگاه</th></tr></thead><tbody>'+r.data.map(x=>'<tr><td>'+esc(x.profiles?.display_name||"کاربر")+'</td><td>'+new Date(x.signed_in_at).toLocaleString("fa-IR")+'</td><td>'+(x.signed_out_at?new Date(x.signed_out_at).toLocaleString("fa-IR"):(x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000?"فعال · آخرین فعالیت "+new Date(x.last_seen_at).toLocaleString("fa-IR"):"بدون ثبت خروج · آخرین فعالیت "+new Date(x.last_seen_at||x.signed_in_at).toLocaleString("fa-IR")) )+'</td><td>'+esc((x.user_agent||"").slice(0,70))+'</td></tr>').join("")+'</tbody></table></div></div><div class="panel" style="margin-top:18px"><h3 class="admin-section-title">خروج اجباری اعضا از حساب کاربری</h3><p class="muted">با این فرمان، نشست‌های باز کاربر در سامانه پایان می‌یابد؛ حساب او حذف یا غیرفعال نمی‌شود.</p><div class="table-wrap"><table><thead><tr><th>نام عضو</th><th>نقش</th><th>وضعیت حساب</th><th>عملیات</th></tr></thead><tbody>'+u.data.filter(x=>x.id!==S.user.id).map(x=>'<tr><td>'+esc(x.display_name||"عضو بدون نام")+'</td><td>'+esc(x.role)+'</td><td>'+(x.is_active?"فعال":"غیرفعال")+'</td><td><button class="danger" data-force-logout="'+x.id+'" '+(!x.is_active?"disabled":"")+'>خروج اجباری</button></td></tr>').join("")+'</tbody></table></div></div>';
-$("adminView").querySelectorAll("[data-force-logout]").forEach(b=>b.onclick=async()=>{const member=u.data.find(x=>x.id===b.dataset.forceLogout);if(!member||!confirm("تمام نشست‌های فعال "+(member.display_name||"این عضو")+" پایان داده شود؟"))return;const z=await db.from("profiles").update({session_revoked_at:new Date().toISOString()}).eq("id",member.id);if(z.error){alert("خروج اجباری انجام نشد: "+z.error.message);return}const q=await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("user_id",member.id).is("signed_out_at",null);if(q.error){alert("درخواست ثبت شد، اما بستن نشست‌ها کامل نشد: "+q.error.message);return}toast("درخواست خروج اجباری ثبت شد");renderAdmin("sessions")});
+const [r,u]=await Promise.all([
+ db.from("app_sessions").select("user_id,signed_in_at,signed_out_at,last_seen_at,user_agent,profiles(display_name)").order("signed_in_at",{ascending:false}).limit(150),
+ db.from("profiles").select("id,display_name,role,is_active,session_revoked_at").order("display_name")
+]);
+if(r.error||u.error)throw(r.error||u.error);
+const members=u.data.filter(x=>x.id!==S.user.id);
+$("adminView").innerHTML=
+'<div class="panel" style="margin-bottom:18px;border:2px solid #d8b96f">'+
+'<h3 class="admin-section-title">خروج اجباری اعضا از حساب کاربری</h3>'+
+'<p class="muted">برای پایان دادن به نشست یک عضو، دکمه مقابل نام او را بزنید. حساب کاربر حذف یا غیرفعال نمی‌شود.</p>'+
+(members.length?
+'<div class="table-wrap"><table><thead><tr><th>نام عضو</th><th>نقش</th><th>وضعیت حساب</th><th>عملیات</th></tr></thead><tbody>'+
+members.map(x=>'<tr><td>'+esc(x.display_name||"عضو بدون نام")+'</td><td>'+esc(x.role||"عضو")+'</td><td>'+(x.is_active?"فعال":"غیرفعال")+'</td><td><button type="button" class="danger" data-force-logout="'+x.id+'" '+(!x.is_active?"disabled":"")+'>خروج اجباری</button></td></tr>').join("")+
+'</tbody></table></div>':
+'<div class="empty">عضو دیگری برای مدیریت نشست پیدا نشد.</div>')+
+'</div>'+
+'<div class="panel"><h3 class="admin-section-title">گزارش ورود و خروج</h3><p class="muted">نشست بدون زمان خروج ممکن است همچنان فعال باشد یا مرورگر غیرعادی بسته شده باشد.</p><div class="table-wrap"><table><thead><tr><th>کاربر</th><th>ورود</th><th>خروج</th><th>دستگاه</th></tr></thead><tbody>'+
+r.data.map(x=>'<tr><td>'+esc(x.profiles?.display_name||"کاربر")+'</td><td>'+new Date(x.signed_in_at).toLocaleString("fa-IR")+'</td><td>'+(x.signed_out_at?new Date(x.signed_out_at).toLocaleString("fa-IR"):(x.last_seen_at&&Date.now()-new Date(x.last_seen_at).getTime()<180000?"فعال · آخرین فعالیت "+new Date(x.last_seen_at).toLocaleString("fa-IR"):"بدون ثبت خروج · آخرین فعالیت "+new Date(x.last_seen_at||x.signed_in_at).toLocaleString("fa-IR")) )+'</td><td>'+esc((x.user_agent||"").slice(0,70))+'</td></tr>').join("")+
+'</tbody></table></div></div>';
+$("adminView").querySelectorAll("[data-force-logout]").forEach(b=>b.onclick=async()=>{
+ const member=members.find(x=>x.id===b.dataset.forceLogout);
+ if(!member||!confirm("تمام نشست‌های فعال "+(member.display_name||"این عضو")+" پایان داده شود؟"))return;
+ b.disabled=true;b.textContent="در حال انجام…";
+ const z=await db.from("profiles").update({session_revoked_at:new Date().toISOString()}).eq("id",member.id);
+ if(z.error){alert("خروج اجباری انجام نشد: "+z.error.message);b.disabled=false;b.textContent="خروج اجباری";return}
+ const q=await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("user_id",member.id).is("signed_out_at",null);
+ if(q.error){alert("درخواست ثبت شد، اما بستن نشست‌ها کامل نشد: "+q.error.message);return}
+ toast("درخواست خروج اجباری ثبت شد");renderAdmin("sessions");
+});
 }
 if(v==="content"){
 const r=await db.from("site_settings").select("value").eq("key","content").maybeSingle();if(r.error)throw r.error;const c=r.data?.value||{};

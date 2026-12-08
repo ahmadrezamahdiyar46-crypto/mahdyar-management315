@@ -153,19 +153,16 @@ document.querySelectorAll("#adminMenuNav button").forEach(b=>b.classList.toggle(
 $("adminSidebar").classList.remove("open");$("adminView").innerHTML='<div class="empty">در حال بارگذاری…</div>';
 try{
 if(v==="overview"){
-const [s,d,c,l,cats,items]=await Promise.all([
+const [sessions,departments,messages,letters,items]=await Promise.all([
  db.from("app_sessions").select("id",{count:"exact",head:true}),
  db.from("departments").select("id",{count:"exact",head:true}),
  db.from("chat_messages").select("id",{count:"exact",head:true}).is("deleted_at",null),
  db.from("letters").select("id",{count:"exact",head:true}),
- db.from("inventory_categories").select("id,name,department_id,departments(name_fa,code)").order("name"),
- db.from("inventory_items").select("id,department_id,category_id,quantity_total")
+ db.from("inventory_items").select("id,quantity_total")
 ]);
-if(s.error||d.error||c.error||l.error||cats.error||items.error)throw(s.error||d.error||c.error||l.error||cats.error||items.error);
-const n=[s.count||0,d.count||0,c.count||0,l.count||0],totalUnits=(items.data||[]).reduce((a,x)=>a+Number(x.quantity_total||0),0);
-const categoryRows=(cats.data||[]).map(cat=>{const rows=(items.data||[]).filter(x=>x.category_id===cat.id),dep=cat.departments?.name_fa||"واحد نامشخص";return {dep,cat:cat.name,items:rows.length,qty:rows.reduce((a,x)=>a+Number(x.quantity_total||0),0)}}).sort((a,b)=>a.dep.localeCompare(b.dep,"fa")||a.cat.localeCompare(b.cat,"fa"));
-const categoryHtml=categoryRows.length?'<div class="table-wrap"><table><thead><tr><th>واحد</th><th>دسته‌بندی</th><th>تعداد نوع وسیله</th><th>مجموع تعداد</th></tr></thead><tbody>'+categoryRows.map(x=>'<tr><td>'+esc(x.dep)+'</td><td>'+esc(x.cat)+'</td><td>'+x.items+'</td><td>'+x.qty+'</td></tr>').join("")+'</tbody></table></div>':'<div class="empty">هنوز دسته‌بندی‌ای ثبت نشده است.</div>';
-$("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>مدیریت یکپارچه شش واحد مجموعه</p></div><div class="admin-kpis">'+["نشست‌ها","واحدها","پیام‌ها","نامه‌ها","مجموع تعداد اقلام انبار"].map((x,i)=>'<div class="admin-kpi"><small>'+x+'</small><b>'+(i===4?totalUnits:n[i])+'</b></div>').join("")+'</div><div class="panel"><h3 class="admin-section-title">گزارش موجودی به تفکیک واحد و دسته‌بندی</h3><p class="muted">همه دسته‌بندی‌ها نمایش داده می‌شوند؛ حتی اگر هنوز وسیله‌ای در آن‌ها ثبت نشده باشد.</p>'+categoryHtml+'</div>';
+if(sessions.error||departments.error||messages.error||letters.error||items.error)throw(sessions.error||departments.error||messages.error||letters.error||items.error);
+const values=[sessions.count||0,departments.count||0,messages.count||0,letters.count||0],totalItems=(items.data||[]).reduce((a,x)=>a+Number(x.quantity_total||0),0);
+$("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>مدیریت یکپارچه شش واحد مجموعه</p></div><div class="admin-kpis">'+["نشست‌ها","واحدها","پیام‌ها","نامه‌ها","مجموع تعداد اقلام انبار"].map((x,i)=>'<div class="admin-kpi"><small>'+x+'</small><b>'+(i===4?totalItems:values[i])+'</b></div>').join("")+'</div>';
 }
 if(v==="sessions"){
 const [r,u]=await Promise.all([db.from("app_sessions").select("user_id,signed_in_at,signed_out_at,last_seen_at,user_agent,profiles(display_name)").order("signed_in_at",{ascending:false}).limit(150),db.from("profiles").select("id,display_name,role,is_active,session_revoked_at").order("display_name")]);if(r.error||u.error)throw(r.error||u.error);
@@ -211,7 +208,9 @@ const extraTextFields=[
 ["adminLetterSendButton","دکمه ارسال نامه مدیریت","#adminLetterForm .actions button","ارسال نامه"]
 ];
 fields.push(...extraTextFields.map(x=>[x[0],x[1]]));
-$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">مدیریت متمرکز متن‌های سامانه</h3><p class="muted">متن‌های صفحه آغازین، ورود، منوهای اعضا، منوی مدیریت و پیام‌های اصلی را از اینجا تغییر بده. فیلدهای خالی به متن پیش‌فرض برمی‌گردند.</p><form id="copyForm" class="form-grid">'+fields.map(x=>'<div class="field"><label>'+x[1]+'</label><input name="'+x[0]+'" value="'+esc(c[x[0]]||"") +'" placeholder="'+esc((extraTextFields.find(z=>z[0]===x[0])||[])[3]||"متن پیش‌فرض سامانه")+'"><small class="muted">متن فعلی پیش‌فرض: '+esc((extraTextFields.find(z=>z[0]===x[0])||[])[3]||"در صورت خالی بودن، متن پیش‌فرض خود سامانه نمایش داده می‌شود.")+'</small></div>').join("")+'<div class="actions"><button class="btn">ذخیره سراسری متن‌ها</button></div></form></div>';
+const fieldLocation=k=>{const extra=extraTextFields.find(z=>z[0]===k);if(extra)return "محل نمایش: "+extra[2];if(k==="brandName"||k.startsWith("welcome")||k==="enterButton")return "محل نمایش: صفحه خوشامدگویی و ورود اولیه";if(k.startsWith("login")||k==="emailLabel"||k==="passwordLabel")return "محل نمایش: صفحه ورود کاربران";if(k.startsWith("nav"))return "محل نمایش: منوی پایینی و منوی کناری پنل اعضای همه واحدها";if(k.startsWith("admin"))return "محل نمایش: منوی پایینی و منوی کناری پنل مدیریت کل";if(k.startsWith("dashboard"))return "محل نمایش: صفحه پیشخوان هر واحد";if(k.startsWith("empty"))return "محل نمایش: پیام راهنمای بخش مربوط، هنگام خالی بودن فهرست";if(k.startsWith("page_"))return "محل نمایش: عنوان صفحه "+k.replace("page_","");if(k==="footerText")return "محل نمایش: پاورقی عمومی سامانه";return "محل نمایش: بخش مربوط به عنوان این گزینه در سامانه";};
+const fieldDefault=k=>{const extra=extraTextFields.find(z=>z[0]===k);if(extra)return extra[3];const nav=document.querySelector('#nav [data-view="'+k.replace("nav","").toLowerCase()+'"]');return "متن پیش‌فرض برنامه؛ در صورت خالی گذاشتن، مقدار اصلی سامانه نمایش داده می‌شود.";};
+$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">مدیریت متمرکز متن‌های سامانه</h3><p class="muted">هر گزینه همراه با محل دقیق نمایش آن مشخص شده است. متن دلخواه را وارد کن و ذخیره بزن؛ تغییرات برای همه کاربران و دستگاه‌ها اعمال می‌شود. خالی گذاشتن هر کادر، متن پیش‌فرض برنامه را برمی‌گرداند.</p><form id="copyForm" class="form-grid">'+fields.map(x=>'<div class="field text-setting"><label>'+x[1]+'</label><input name="'+x[0]+'" value="'+esc(c[x[0]]||"")+'" placeholder="'+esc(fieldDefault(x[0]))+'"><small class="muted"><b>'+esc(fieldLocation(x[0]))+'</b></small><small class="muted">متن ذخیره‌شده فعلی: '+esc(c[x[0]]||"استفاده از متن پیش‌فرض برنامه")+'</small></div>').join("")+'<div class="actions"><button class="btn">ذخیره و اعمال متن‌ها در همه پنل‌ها</button></div></form></div>';
 $("copyForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),value={...c};fields.forEach(([k])=>{const v=String(f.get(k)||"").trim();if(v)value[k]=v;else delete value[k]});value.selectorTexts={...(c.selectorTexts||{})};extraTextFields.forEach(([k,label,selector,defaultText])=>{value.selectorTexts[selector]=String(f.get(k)||"").trim()||defaultText});const z=await db.from("site_settings").upsert({key:"content",value,updated_by:S.user.id});if(z.error)throw z.error;applySiteSettings(value);toast("متن‌های سراسری ذخیره شدند");renderAdmin("content")};
 }
 if(v==="departments"){
@@ -239,9 +238,26 @@ $("adminView").querySelectorAll("[data-admin-share-letter]").forEach(b=>b.onclic
 }
 if(v==="chat"){
 S.chatChannel=db.channel("mahdyar-chat-admin").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.adminView==="chat")renderAdmin("chat")}).subscribe();
-const r=await db.from("chat_messages").select("id,sender_display_name,sender_department_name,body,message_type,attachment_path,attachment_name,attachment_mime,created_at,deleted_at").order("created_at",{ascending:false}).limit(150);if(r.error)throw r.error;
+const r=await db.from("chat_messages").select("id,sender_display_name,sender_department_name,body,message_type,attachment_path,attachment_name,attachment_mime,created_at,deleted_at").order("created_at",{ascending:true}).limit(150);if(r.error)throw r.error;
 const adminRows=await Promise.all(r.data.map(async x=>{let url="";if(x.attachment_path){const q=await db.storage.from("chat-attachments").createSignedUrl(x.attachment_path,3600);if(!q.error)url=q.data.signedUrl}return {...x,attachment_url:url}}));
-$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">مدیریت گفت‌وگوها</h3><div class="table-wrap"><table><thead><tr><th>فرستنده</th><th>واحد</th><th>متن پیام</th><th>پیوست</th><th>عملیات</th></tr></thead><tbody>'+adminRows.map(x=>'<tr><td>'+esc(x.sender_display_name)+'</td><td>'+esc(x.sender_department_name||"عمومی")+'</td><td>'+esc(x.body||"")+'</td><td>'+(x.attachment_url?'<a href="'+esc(x.attachment_url)+'" target="_blank" rel="noopener">'+esc(x.attachment_name||"مشاهده فایل")+'</a>':"—")+'</td><td>'+(x.deleted_at?"حذف‌شده":'<button class="danger" data-del="'+x.id+'">حذف برای همه</button>')+'</td></tr>').join("")+'</tbody></table></div></div>';
+$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">گفت‌وگوی مدیریت</h3><p class="muted">مدیر هم مانند اعضا می‌تواند پیام متنی، عکس و فیلم ارسال کند. امکان نظارت و حذف پیام‌های نامناسب نیز حفظ شده است.</p><div class="chat-list">'+(adminRows.map(x=>'<div class="bubble"><b>'+esc(x.sender_display_name)+' · '+esc(x.sender_department_name||"عمومی")+'</b>'+(x.body?'<p>'+esc(x.body)+'</p>':"")+(x.attachment_url?(String(x.attachment_mime||"").startsWith("video/")?'<video class="chat-media" controls playsinline src="'+esc(x.attachment_url)+'"></video>':'<a href="'+esc(x.attachment_url)+'" target="_blank" rel="noopener"><img class="chat-media" src="'+esc(x.attachment_url)+'" alt="'+esc(x.attachment_name||"پیوست")+'"></a>'):"")+(x.attachment_name?'<small class="chat-attachment-name">'+esc(x.attachment_name)+'</small>':"")+'<small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.deleted_at?'<small>حذف‌شده</small>':'<button class="danger" data-del="'+x.id+'">حذف برای همه</button>')+'</div>').join("")||'<div class="empty">هنوز پیامی ثبت نشده است.</div>')+'</div><form id="adminChatForm" class="chat-form"><div class="chat-compose"><input name="body" maxlength="3000" placeholder="پیام خود را به اعضا بنویسید…"><label class="chat-attach" for="adminChatAttachment">＋ عکس یا فیلم</label><input id="adminChatAttachment" type="file" accept="image/*,video/*" hidden><span id="adminChatFileName" class="muted"></span></div><button class="btn">ارسال پیام مدیریت</button></form></div>';
+$("adminChatAttachment").onchange=()=>{$("adminChatFileName").textContent=$("adminChatAttachment").files[0]?.name||""};
+$("adminChatForm").onsubmit=async e=>{
+ e.preventDefault();const f=new FormData(e.target),body=String(f.get("body")||"").trim(),file=$("adminChatAttachment").files[0];
+ if(!body&&!file){toast("متن یا عکس/فیلمی انتخاب کن");return}
+ if(file&&file.size>50*1024*1024){toast("حجم فایل باید کمتر از ۵۰ مگابایت باشد");return}
+ let attachment_path=null,attachment_name=null,attachment_mime=null,attachment_size=null,message_type="text";
+ if(file){
+  const ext=(file.name.split(".").pop()||"bin").replace(/[^a-zA-Z0-9]/g,"").toLowerCase()||"bin";
+  attachment_path=S.user.id+"/management/"+crypto.randomUUID()+"."+ext;
+  const up=await db.storage.from("chat-attachments").upload(attachment_path,file,{contentType:file.type||"application/octet-stream",upsert:false});
+  if(up.error)throw up.error;
+  attachment_name=file.name;attachment_mime=file.type;attachment_size=file.size;message_type=file.type.startsWith("video/")?"video":"image";
+ }
+ const sent=await db.from("chat_messages").insert({department_id:null,sender_id:S.user.id,sender_display_name:S.profile.display_name||S.user.email,sender_department_name:"مدیریت کل",message_type,body:body||null,attachment_path,attachment_name,attachment_mime,attachment_size});
+ if(sent.error){if(attachment_path)await db.storage.from("chat-attachments").remove([attachment_path]);throw sent.error}
+ toast("پیام مدیریت ارسال شد");renderAdmin("chat");
+};
 $("adminView").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(!confirm("پیام برای همه حذف شود؟"))return;const z=await db.from("chat_messages").update({deleted_at:new Date().toISOString()}).eq("id",b.dataset.del);if(z.error)throw z.error;toast("پیام حذف شد");renderAdmin("chat")});
 }
 

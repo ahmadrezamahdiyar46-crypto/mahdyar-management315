@@ -70,6 +70,17 @@ function urlBase64ToUint8Array(value){
 function pushActivationDismissed(){
  try{return !!S.user&&localStorage.getItem("mahdyar_push_enabled_"+S.user.id)==="1"&&("Notification" in window)&&Notification.permission==="granted"}catch(_){return false}
 }
+function deviceNoticeReadIds(){
+ try{const raw=localStorage.getItem("mahdyar_notice_reads_"+S.user.id);const ids=JSON.parse(raw||"[]");return new Set(Array.isArray(ids)?ids.map(String):[])}catch(_){return new Set()}
+}
+function setDeviceNoticeRead(id){
+ if(!S.user||!id)return;
+ try{const ids=deviceNoticeReadIds();ids.add(String(id));localStorage.setItem("mahdyar_notice_reads_"+S.user.id,JSON.stringify([...ids]))}catch(_){toast("ذخیره وضعیت اعلان در این دستگاه انجام نشد")}
+}
+function setAllDeviceNoticesRead(ids){
+ if(!S.user)return;
+ try{const read=deviceNoticeReadIds();(ids||[]).forEach(id=>read.add(String(id)));localStorage.setItem("mahdyar_notice_reads_"+S.user.id,JSON.stringify([...read]))}catch(_){toast("ذخیره وضعیت اعلان‌ها در این دستگاه انجام نشد")}
+}
 function updatePushActivationUI(){
  const active=pushActivationDismissed();
  const memberButton=$("enableDeviceNotices");
@@ -126,15 +137,16 @@ async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});
 async function dashboard(){
  const homeTexts=window.MAHDYAR_HOME_TEXTS||{},ht=(key,fallback)=>homeTexts[key]||fallback;
  const n=await Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count));
- const nr=await db.from("notifications").select("id,title,body,notification_type,created_at,read_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(8);
+ const nr=await db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(30);
  if(nr.error)throw nr.error;
- const notices=nr.data||[];
+ const deviceReadIds=deviceNoticeReadIds();
+ const notices=(nr.data||[]).map(x=>({...x,device_read:deviceReadIds.has(String(x.id))})).slice(0,8);
  $("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>'+esc(ht("dashboardUnitPrefix","واحد فعال:"))+' '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+[ht("dashboardStatInventory","اقلام انبار"),ht("dashboardStatLending","سوابق امانت‌دهی"),ht("dashboardStatReceived","سوابق امانت‌گیری"),ht("dashboardStatReports","گزارش‌ها")].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'+
-  '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>'+esc(ht("dashboardNoticeTitle","یادآوری‌ها و اعلان‌های واحد"))+' '+esc(S.dept.name_fa)+'</h3><button type="button" class="btn gold" id="enableDeviceNotices">'+esc(ht("dashboardEnableNotices","فعال‌سازی اعلان‌های این پنل"))+'</button>'+(notices.some(x=>!x.read_at)?'<button type="button" class="btn" id="markAllNoticesRead">'+esc(ht("dashboardMarkAll","خواندن همه"))+'</button>':'')+'<span class="muted">'+notices.filter(x=>!x.read_at).length+' '+esc(ht("dashboardUnreadSuffix","خوانده‌نشده"))+'</span></div>'+
+  '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>'+esc(ht("dashboardNoticeTitle","یادآوری‌ها و اعلان‌های واحد"))+' '+esc(S.dept.name_fa)+'</h3><button type="button" class="btn gold" id="enableDeviceNotices">'+esc(ht("dashboardEnableNotices","فعال‌سازی اعلان‌های این پنل"))+'</button>'+(notices.some(x=>!x.device_read)?'<button type="button" class="btn" id="markAllNoticesRead">'+esc(ht("dashboardMarkAll","خواندن همه"))+'</button>':'')+'<span class="muted">'+notices.filter(x=>!x.device_read).length+' '+esc(ht("dashboardUnreadSuffix","خوانده‌نشده"))+'</span></div>'+
   (notices.length?notices.map(x=>'<article class="item" style="margin:8px 0"><b>'+esc(x.title)+'</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.read_at?'':' <button type="button" class="btn gold" data-read-notice="'+x.id+'">'+esc(ht("dashboardReadButton","خواندم"))+'</button>')+'</article>').join(""):'<div class="empty">'+esc(ht("dashboardNoNotices","در حال حاضر یادآوری جدیدی وجود ندارد."))+'</div>')+'</section>';
  const enableButton=$("enableDeviceNotices");if(enableButton)enableButton.onclick=async()=>{try{await enableWebPush()}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};updatePushActivationUI();
- $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("recipient_id",S.user.id);if(z.error){toast("ثبت وضعیت خوانده‌شدن انجام نشد");return}dashboard()});
- const markAll=$("markAllNoticesRead");if(markAll)markAll.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",S.user.id).is("read_at",null);if(z.error){toast("خواندن همه اعلان‌ها انجام نشد");return}toast("همه اعلان‌ها خوانده شدند");dashboard()};
+ $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=()=>{setDeviceNoticeRead(b.dataset.readNotice);dashboard()});
+ const markAll=$("markAllNoticesRead");if(markAll)markAll.onclick=()=>{setAllDeviceNoticesRead(notices.map(x=>x.id));toast("اعلان‌ها فقط در این دستگاه خوانده‌شده علامت خوردند");dashboard()};
 }
 async function getSignedUrlMap(paths,expiresIn=3600){const unique=[...new Set((paths||[]).filter(Boolean))];if(!unique.length)return new Map();const {data,error}=await db.storage.from("chat-attachments").createSignedUrls(unique,expiresIn);if(error)throw error;return new Map((data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]))}
 async function inventory(){

@@ -16,3 +16,20 @@ jobs:
         run: node --check app.js
       - name: Validate PWA manifest
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8'))"
+      - name: Verify PWA asset cache matches the app shell
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const sw = fs.readFileSync('sw.js', 'utf8');
+          for (const asset of ['style.css', 'app.js']) {
+            const match = html.match(new RegExp(asset + '\\\\?v=([^" ]+)'));
+            if (!match || !sw.includes(asset + '?v=' + match[1])) {
+              throw new Error('Service worker cache version mismatch: ' + asset);
+            }
+          }
+          for (const file of ['manifest.webmanifest', 'icon.svg', 'mahdyar-logo.svg']) {
+            if (!fs.existsSync(file)) throw new Error('Missing PWA asset: ' + file);
+          }
+          console.log('PWA shell assets verified');
+          NODE

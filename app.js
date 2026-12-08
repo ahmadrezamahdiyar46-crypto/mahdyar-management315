@@ -47,14 +47,14 @@ $("menu").onclick=()=>$("sidebar").classList.toggle("open");$("refresh").onclick
 async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
 $("logout").onclick=signOutApp;$("adminLogout").onclick=signOutApp;$("logoutTop").onclick=()=>signOutApp();$("adminLogoutTop").onclick=()=>signOutApp();
 function buildPhoneNav(targetId,kind,active){
- const target=$(targetId);if(!target)return;
+ const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
  const items=kind==="member"
-  ?Object.keys(titles).filter(k=>k!=="management"&&!document.querySelector('#nav [data-view="'+k+'"]')?.classList.contains("hidden")).map(k=>({key:k,label:memberNavLabels[k]||titles[k],icon:({dashboard:"⌂",inventory:"▤",lending:"↗",received:"↙",chat:"◉",reports:"▧",letters:"✉"})[k]}))
+  ?[["dashboard","⌂"],["inventory","▤"],["lending","↗"],["received","↙"],["chat","◉"],["reports","▧"],["letters","✉"]].map(([key,icon])=>({key,label:memberNavLabels[key]||titles[key],icon}))
   :Object.entries(adminLabels).map(([key,label])=>({key,label,icon:({overview:"◈",sessions:"◷",content:"✎",departments:"▦",appearance:"✧",letters:"▤",chat:"◉"})[key]}));
  const attr=kind==="member"?"data-view":"data-admin-view";
  target.innerHTML=items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'" aria-label="'+esc(x.label)+'"><span class="phone-nav-icon">'+x.icon+'</span><small>'+esc(x.label)+'</small></button>').join("");
 }
-function updatePhoneNav(kind,active){buildPhoneNav(kind==="member"?"memberBottomNav":"adminBottomNav",kind,active)}
+function updatePhoneNav(kind,active){buildPhoneNav(kind==="member"?"memberBottomNav":"adminBottomNav",kind,active);const n=$(kind==="member"?"memberBottomNav":"adminBottomNav");if(n){n.classList.remove("hidden");n.style.visibility="visible";n.style.pointerEvents="auto"}}
 $("memberBottomNav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b)renderAdmin(b.dataset.adminView)};
 function head(title,button){return '<div class="section-head"><h3>'+title+'</h3>'+(button||"")+'</div>'}

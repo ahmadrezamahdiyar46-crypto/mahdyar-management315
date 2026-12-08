@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const URL="https://xmcgqvjrvfqwbycaizfq.supabase.co",KEY="sb_publishable_LK5pyhUstewxqsubABxj4A_Y3NzDHIt";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null};
+const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null};
 const titles={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها",management:"مدیریت سامانه"};
 const memberNavLabels={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -14,7 +14,7 @@ $("backWelcome").onclick=()=>{$("login").classList.add("hidden");$("welcome").cl
 $("togglePassword").onclick=()=>{const p=$("password");p.type=p.type==="password"?"text":"password"};
 $("loginForm").onsubmit=async e=>{e.preventDefault();$("loginError").textContent="";const email=$("email").value.trim().toLowerCase();localStorage.setItem("mahdyar.email",email);try{const {data,error}=await db.auth.signInWithPassword({email,password:$("password").value});if(error)throw error;$("password").value="";await start(data.user)}catch(err){console.error(err);$("loginError").textContent="ورود انجام نشد؛ ایمیل و رمز عبور را بررسی کنید."}};
 async function start(user){
-if(S.heartbeat)clearInterval(S.heartbeat);S.sessionId=null;S.user=user;
+if(S.heartbeat)clearInterval(S.heartbeat);if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}S.sessionId=null;S.user=user;
 const [p,m,d]=await Promise.all([
 db.from("profiles").select("id,display_name,role,is_active,session_revoked_at").eq("id",user.id).maybeSingle(),
 db.from("user_departments").select("department_id,is_primary").eq("user_id",user.id),
@@ -26,7 +26,7 @@ const admin=S.profile.role==="super_admin",ids=(m.data||[]).map(x=>x.department_
 S.depts=admin?d.data:d.data.filter(x=>x.is_active&&ids.includes(x.id));
 if(!S.depts.length)throw Error("برای حساب شما واحد فعالی تعریف نشده است");
 S.dept=S.depts.find(x=>(m.data||[]).some(y=>y.department_id===x.id&&y.is_primary))||S.depts[0];
-await loadSiteSettings();$("userName").textContent=S.profile.display_name||user.email;
+await loadSiteSettings();subscribeToNotifications(user.id);$("userName").textContent=S.profile.display_name||user.email;
 $("userRole").textContent=admin?"مدیر کل":S.profile.role==="department_manager"?"مسئول واحد":"عضو مجموعه";
 $("department").innerHTML=S.depts.map(x=>'<option value="'+x.id+'">'+esc(x.name_fa)+'</option>').join("");
 $("department").value=S.dept.id;
@@ -44,7 +44,7 @@ async function switchAdminDepartmentPanel(id){if(S.profile?.role!=="super_admin"
 async function returnToAdmin(){if(!S.adminInMemberPanel)return;S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");await renderAdmin(S.adminView||"overview")}
 $("nav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("menu").onclick=()=>$("sidebar").classList.toggle("open");$("refresh").onclick=()=>render(S.view);
-async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
+async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
 $("logout").onclick=signOutApp;$("adminLogout").onclick=signOutApp;$("logoutTop").onclick=()=>signOutApp();$("adminLogoutTop").onclick=()=>signOutApp();
 function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
@@ -59,6 +59,20 @@ function buildPhoneNav(targetId,kind,active){
 function updatePhoneNav(kind,active){buildPhoneNav(kind==="member"?"memberBottomNav":"adminBottomNav",kind,active);const n=$(kind==="member"?"memberBottomNav":"adminBottomNav");if(n){n.classList.remove("hidden");n.style.visibility="visible";n.style.pointerEvents="auto"}}
 $("memberBottomNav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b)renderAdmin(b.dataset.adminView)};
+function subscribeToNotifications(userId){
+ if(S.notificationChannel)db.removeChannel(S.notificationChannel);
+ S.notificationChannel=db.channel("mahdyar-notifications-"+userId)
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"notifications",filter:"recipient_id=eq."+userId},payload=>{
+   const notice=payload.new||{};
+   if(!notice.id)return;
+   toast("یادآوری جدید: "+(notice.title||"اعلان سامانه"));
+   if("Notification" in window&&Notification.permission==="granted"){
+    try{new Notification(notice.title||"اعلان مهدیار",{body:notice.body||"",icon:"./pwa-icons/icon-192.png",tag:"mahdyar-"+notice.id})}catch(e){console.warn("Device notification:",e)}
+   }
+   if(S.view==="dashboard"&&(!S.profile||S.profile.role!=="super_admin"||S.adminInMemberPanel))render("dashboard");
+  })
+  .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Notification realtime status:",status)});
+}
 function head(title,button){return '<div class="section-head"><h3>'+title+'</h3>'+(button||"")+'</div>'}
 async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management()}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}}
 async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});if(["inventory_items","lending_records","received_loans","reports"].includes(t))q=q.eq("department_id",S.dept.id);const r=await q;if(r.error)throw r.error;return r.count||0}
@@ -68,10 +82,11 @@ async function dashboard(){
  if(nr.error)throw nr.error;
  const notices=nr.data||[];
  $("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>واحد فعال: '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+["اقلام انبار","سوابق امانت‌دهی","سوابق امانت‌گیری","گزارش‌ها"].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'+
-  '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>یادآوری‌ها و اعلان‌ها</h3><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان‌های دستگاه</button><span class="muted">'+notices.filter(x=>!x.read_at).length+' خوانده‌نشده</span></div>'+
+  '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>یادآوری‌ها و اعلان‌ها</h3><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان‌های دستگاه</button>'+(notices.some(x=>!x.read_at)?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'<span class="muted">'+notices.filter(x=>!x.read_at).length+' خوانده‌نشده</span></div>'+
   (notices.length?notices.map(x=>'<article class="item" style="margin:8px 0"><b>'+esc(x.title)+'</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.read_at?'':' <button type="button" class="btn gold" data-read-notice="'+x.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">در حال حاضر یادآوری جدیدی وجود ندارد.</div>')+'</section>';
  $("enableDeviceNotices").onclick=async()=>{if(!("Notification" in window)){toast("این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند");return}const permission=await Notification.requestPermission();if(permission!=="granted"){toast("اجازه اعلان فعال نشد");return}toast("اعلان‌های دستگاه فعال شد");notices.filter(x=>!x.read_at).forEach(x=>{const key="mahdyar.notice."+x.id;if(!localStorage.getItem(key)){new Notification(x.title,{body:x.body,icon:"./pwa-icons/icon-192.png"});localStorage.setItem(key,"1")}})};
  $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("recipient_id",S.user.id);if(z.error){toast("ثبت وضعیت خوانده‌شدن انجام نشد");return}dashboard()});
+ const markAll=$("markAllNoticesRead");if(markAll)markAll.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",S.user.id).is("read_at",null);if(z.error){toast("خواندن همه اعلان‌ها انجام نشد");return}toast("همه اعلان‌ها خوانده شدند");dashboard()};
 }
 async function getSignedUrlMap(paths,expiresIn=3600){const unique=[...new Set((paths||[]).filter(Boolean))];if(!unique.length)return new Map();const {data,error}=await db.storage.from("chat-attachments").createSignedUrls(unique,expiresIn);if(error)throw error;return new Map((data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]))}
 async function inventory(){

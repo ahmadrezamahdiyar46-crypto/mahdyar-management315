@@ -356,3 +356,18 @@ input:focus,select:focus,textarea:focus,.login input:focus,.main input:focus,.ma
 
 /* Letter writing form: Persian/Jalali stationery layout */
 .letter-compose{background:linear-gradient(145deg,#fffefa,#fffdf7)!important;border:1px solid color-mix(in srgb,var(--theme-gold,#c9a45b) 48%,#fff)!important;border-radius:25px!important;padding:clamp(18px,4vw,30px)!important;box-shadow:0 12px 35px #604b1710!important}.letter-compose .field{gap:9px}.letter-compose .field label{font-size:13px;color:#78867f}.letter-compose input,.letter-compose textarea{background:#fff!important;border:1.5px solid #e8e1cf!important;border-radius:19px!important;min-height:58px;padding:15px 17px!important;font-size:15px!important;color:#302d27!important}.letter-compose .letter-body-input{min-height:185px;line-height:2.1;resize:vertical}.letter-compose .jalali-date-input{text-align:right;font-weight:700;letter-spacing:1px}.letter-compose .letter-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.letter-compose .letter-actions .btn{min-height:58px;border-radius:18px!important;font-size:14px}@media(max-width:600px){.letter-compose .letter-actions{grid-template-columns:1fr 1fr}.letter-compose .letter-actions .btn{font-size:12px;padding:12px 8px}}
+
+/* v25: larger floating header logo, without its white frame */
+.header-brand-logo{
+  width:66px!important;height:76px!important;
+  padding:0!important;background:transparent!important;
+  border:0!important;border-radius:0!important;
+  object-fit:contain!important;
+  filter:drop-shadow(0 5px 12px color-mix(in srgb,var(--theme-gold,#c9a45b) 70%,transparent))!important;
+  animation:mahdyarLogoFloat 5.5s ease-in-out infinite!important;
+}
+.main>header,.admin-header{padding-left:78px!important}
+@media(max-width:600px){
+  .header-brand-logo{width:54px!important;height:64px!important}
+  .main>header,.admin-header{padding-left:64px!important}
+}

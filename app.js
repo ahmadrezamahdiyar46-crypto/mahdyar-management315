@@ -51,7 +51,7 @@ function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
  const memberShort={dashboard:memberNavLabels.dashboard,inventory:memberNavLabels.inventory,lending:memberNavLabels.lending,received:memberNavLabels.received,chat:memberNavLabels.chat,reports:memberNavLabels.reports,letters:memberNavLabels.letters};
  const adminShort={overview:"نمای کلی",sessions:"نشست‌ها",notices:"اعلان‌ها",content:"متن‌ها",departments:"بخش‌ها",appearance:"ظاهر",letters:"نامه‌ها",chat:"گفت‌وگو"};
- const adminKeys=Object.keys(adminLabels);if(kind==="admin")adminKeys.sort((a,b)=>(a==="content"?-1:b==="content"?1:0));
+ const adminKeys=Object.keys(adminLabels);if(kind==="admin"){const order=["overview","content"];adminKeys.sort((a,b)=>{const ai=order.indexOf(a),bi=order.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi)})}
  const items=kind==="member"
   ?Object.keys(memberNavLabels).filter(key=>!["content","texts","text","editor"].includes(key)&&!String(memberNavLabels[key]||"").includes("متن")).map(key=>({key,label:memberShort[key]||memberNavLabels[key]}))
   :adminKeys.map(key=>({key,label:adminShort[key]||adminLabels[key]}));
@@ -384,6 +384,15 @@ $("adminMenu").onclick=()=>$("adminSidebar").classList.toggle("open");
 async function renderAdminContent(panel){
  const root=$("adminView");
  const deptNames={advertising:"تبلیغات",logistics:"تدارکات",media:"رسانه",audio:"صوت",electrical:"برق"};
+ if(panel==="home"){
+  const r=await db.from("site_settings").select("value").eq("key","content").maybeSingle();if(r.error)throw r.error;
+  const value=r.data?.value||{};
+  const fields=[["dashboardWelcome","عنوان خوش‌آمدگویی صفحه اصلی","خوش آمدید، نام عضو 🌿"],["dashboardSubtitle","توضیح زیر عنوان صفحه اصلی","سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار"]];
+  root.innerHTML='<section class="panel"><button type="button" class="btn gold" id="editorBack">← بازگشت به متن‌ها</button><h3 class="admin-section-title">ویرایش صفحه اصلی</h3><p class="muted">متن‌های پیشخوان اصلی اعضا را تغییر بده؛ تغییرات برای همه کاربران اعمال می‌شود.</p><form id="homeTextEditor" class="form-grid">'+fields.map(([key,label,placeholder])=>'<div class="field full"><label>'+esc(label)+'</label><textarea name="'+key+'" rows="3" placeholder="'+esc(placeholder)+'">'+esc(value[key]||"")+'</textarea></div>').join("")+'<div class="actions"><button class="btn">ذخیره متن‌های صفحه اصلی</button></div></form></section>';
+  $("editorBack").onclick=()=>renderAdmin("content");
+  $("homeTextEditor").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),next={...value,dashboardWelcome:String(fd.get("dashboardWelcome")||"").trim(),dashboardSubtitle:String(fd.get("dashboardSubtitle")||"").trim()};const z=await db.from("site_settings").upsert({key:"content",value:next,updated_by:S.user.id,updated_at:new Date().toISOString()},{onConflict:"key"});if(z.error)throw z.error;applySiteSettings(next,{});toast("متن‌های صفحه اصلی ذخیره شد");renderAdminContent("home")};
+  return;
+ }
  if(panel==="welcome"){
   const r=await db.from("site_settings").select("value").eq("key","content").maybeSingle();if(r.error)throw r.error;
   const value=r.data?.value||{},texts=value.selectorTexts||{};
@@ -531,7 +540,7 @@ const selectors=[
 ];
 const deptMeta={advertising:"تبلیغات",logistics:"تدارکات",media:"رسانه",audio:"صوت",electrical:"برق"};
 $("adminView").innerHTML='<section class="panel"><h3 class="admin-section-title">مرکز ویرایش متن‌ها و پنل‌ها</h3><p class="muted">یکی از بخش‌ها را انتخاب کن تا فقط تنظیمات همان بخش نمایش داده شود.</p><div class="grid">'+
-'<button type="button" class="item" data-editor-panel="welcome"><h3>پنل خوش‌آمدگویی</h3><p>ویرایش متن‌های صفحه خوش‌آمدگویی و ورود</p></button>'+
+'<button type="button" class="item" data-editor-panel="home"><h3>صفحه اصلی</h3><p>ویرایش عنوان و توضیح پیشخوان اصلی اعضا</p></button><button type="button" class="item" data-editor-panel="welcome"><h3>پنل خوش‌آمدگویی</h3><p>ویرایش متن‌های صفحه خوش‌آمدگویی و ورود</p></button>'+
 (deptResult.data||[]).map(d=>'<button type="button" class="item" data-editor-panel="'+esc(d.code)+'"><h3>پنل '+esc(deptMeta[d.code]||d.name_fa)+'</h3><p>مدیریت دسته‌بندی‌ها و تجهیزات این پنل</p></button>').join("")+
 '</div></section>';
 $("adminView").querySelectorAll("[data-editor-panel]").forEach(b=>b.onclick=()=>renderAdminContent(b.dataset.editorPanel));

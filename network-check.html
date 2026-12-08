@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#073b32"><title>آزمایش اتصال سامانه مهدیار</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font-family:Tahoma,Arial,sans-serif;background:#f2f6f3;color:#173c34}
+main{max-width:620px;margin:30px auto;background:#fff;padding:24px;border-radius:20px;box-shadow:0 12px 40px #173c3418}
+h1{font-size:22px;margin-top:0}.muted{color:#60756e;line-height:1.9}.item{padding:14px;margin:12px 0;border:1px solid #dce8e1;border-radius:12px;display:flex;justify-content:space-between;gap:12px;align-items:center}.status{font-weight:bold}.wait{color:#9a6a16}.ok{color:#137a4a}.bad{color:#b42318}
+button,a{display:inline-block;border:0;border-radius:10px;padding:12px 16px;background:#075b49;color:white;text-decoration:none;font:inherit;cursor:pointer;margin:6px 4px 0 0}
+pre{white-space:pre-wrap;word-break:break-word;background:#f4f7f5;padding:12px;border-radius:10px;font-size:12px;direction:ltr;text-align:left}
+</style></head>
+<body><main>
+<h1>آزمایش اتصال سامانه مهدیار</h1>
+<p class="muted">این صفحه فقط دسترسی اینترنت به سرویس‌های موردنیاز را بررسی می‌کند و هیچ اطلاعاتی را تغییر نمی‌دهد. آزمایش را با همان اینترنتی انجام بده که می‌خواهی سایت با آن کار کند؛ VPN خاموش باشد.</p>
+<div id="cdn" class="item"><span>کتابخانه ورود (CDN)</span><b class="status wait">در حال بررسی…</b></div>
+<div id="api" class="item"><span>پایگاه داده مهدیار (Supabase)</span><b class="status wait">در حال بررسی…</b></div>
+<div id="auth" class="item"><span>سرویس ورود کاربران</span><b class="status wait">در حال بررسی…</b></div>
+<div id="fonts" class="item"><span>فونت آنلاین</span><b class="status wait">در حال بررسی…</b></div>
+<p class="muted" id="summary">لطفاً چند لحظه صبر کن…</p>
+<button id="copy">کپی نتیجه آزمایش</button>
+<a href="./">رفتن به سامانه</a>
+<pre id="details">شروع آزمایش…</pre>
+</main>
+<script>
+const BASE="https://xmcgqvjrvfqwbycaizfq.supabase.co";
+const KEY="sb_publishable_LK5pyhUstewxqsubABxj4A_Y3NzDHIt";
+const results={};
+function show(id,label,ok,detail){results[id]={label,ok,detail};const el=document.querySelector("#"+id+" .status");el.textContent=ok?"موفق":"ناموفق";el.className="status "+(ok?"ok":"bad");document.getElementById("details").textContent=Object.values(results).map(x=>x.label+": "+(x.ok?"موفق":"ناموفق")+" — "+x.detail).join("\n");}
+async function timed(url,options={}){const c=new AbortController();const t=setTimeout(()=>c.abort(),12000);try{return await fetch(url,{...options,signal:c.signal,cache:"no-store"})}finally{clearTimeout(t)}}
+(async()=>{
+try{await new Promise((resolve,reject)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";s.onload=resolve;s.onerror=()=>reject(Error("بارگذاری کتابخانه ناموفق"));document.head.appendChild(s)});show("cdn","کتابخانه ورود",!!window.supabase,window.supabase?"کتابخانه بارگذاری شد":"کتابخانه در دسترس نیست")}catch(e){show("cdn","کتابخانه ورود",false,e.message)}
+try{const r=await timed(BASE+"/rest/v1/",{headers:{apikey:KEY,Authorization:"Bearer "+KEY}});show("api","پایگاه داده",r.ok,"HTTP "+r.status)}catch(e){show("api","پایگاه داده",false,e.name==="AbortError"?"پاسخ در ۱۲ ثانیه نرسید":e.message)}
+try{const r=await timed(BASE+"/auth/v1/health",{headers:{apikey:KEY}});show("auth","سرویس ورود",r.ok,"HTTP "+r.status)}catch(e){show("auth","سرویس ورود",false,e.name==="AbortError"?"پاسخ در ۱۲ ثانیه نرسید":e.message)}
+try{const r=await timed("https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap");show("fonts","فونت آنلاین",r.ok,"HTTP "+r.status)}catch(e){show("fonts","فونت آنلاین",false,e.name==="AbortError"?"پاسخ در ۱۲ ثانیه نرسید":e.message)}
+const failed=Object.values(results).filter(x=>!x.ok).length;
+document.getElementById("summary").textContent=failed?"چند اتصال ناموفق بود. نتیجه را کپی کن تا مسیر اصلاح دقیق مشخص شود.":"همه اتصال‌های آزمایش‌شده برقرارند.";
+})();
+document.getElementById("copy").onclick=async()=>{const s=document.getElementById("details").textContent;try{await navigator.clipboard.writeText(s);document.getElementById("summary").textContent="نتیجه کپی شد."}catch{document.getElementById("summary").textContent="متن نتیجه را انتخاب و کپی کن."}};
+</script></body></html>

@@ -384,3 +384,26 @@ input:focus,select:focus,textarea:focus,.login input:focus,.main input:focus,.ma
 
 /* Keep every admin shortcut reachable on narrow phones; show Texts first. */
 @media(max-width:900px){#adminBottomNav{justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important}#adminBottomNav button{flex:0 0 auto!important;min-width:76px!important;padding-inline:8px!important}#adminBottomNav .phone-nav-label{white-space:nowrap!important;font-size:10px!important}}
+
+/* v24 — full-app religious modern palettes */
+:root{--app-bg:#e5efe9;--surface:#f4faf6;--surface-2:#dce9e1;--field-bg:#edf5ef;--theme-text:#173d32;--theme-muted:#71877b}
+html,body{background:var(--app-bg)!important;color:var(--theme-text)!important}
+body{background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--theme-primary) 19%,transparent),transparent 42%),radial-gradient(ellipse at 8% 95%,color-mix(in srgb,var(--theme-gold) 12%,transparent),transparent 35%)!important}
+.app,.admin-app,.main,.admin-main{background:transparent!important;color:var(--theme-text)!important}
+.stat,.panel,.item,.admin-view .panel,.admin-view .admin-kpi,.admin-view .item,.empty,.table-wrap{background:color-mix(in srgb,var(--surface) 94%,transparent)!important;color:var(--theme-text)!important;border-color:color-mix(in srgb,var(--theme-primary) 28%,var(--theme-gold) 12%)!important;backdrop-filter:blur(14px)}
+.admin-view th{background:var(--surface-2)!important;color:var(--theme-primary)!important}
+.admin-view td{color:var(--theme-text)!important;border-color:color-mix(in srgb,var(--theme-primary) 18%,transparent)!important}
+.field label,.section-head h3,.item h4,.stat b,.admin-view .admin-section-title,.admin-view .admin-kpi b,header h2,.admin-header h2{color:var(--theme-text)!important}
+.muted,small,.item p,.admin-view .admin-kpi small{color:var(--theme-muted)!important}
+.main input,.main select,.main textarea,.admin-view input,.admin-view select,.admin-view textarea,.input-shell{background:var(--field-bg)!important;color:var(--theme-text)!important;border-color:color-mix(in srgb,var(--theme-primary) 24%,var(--theme-gold) 15%)!important}
+.main input::placeholder,.main textarea::placeholder,.admin-view input::placeholder,.admin-view textarea::placeholder{color:var(--theme-muted)!important}
+.refresh,.menu,.header-logout{background:var(--surface)!important;color:var(--theme-primary)!important;border-color:color-mix(in srgb,var(--theme-primary) 22%,var(--theme-gold) 20%)!important}
+.phone-bottom-nav{background:color-mix(in srgb,var(--theme-primary) 91%,#080b10)!important;border-color:color-mix(in srgb,var(--theme-gold) 48%,transparent)!important}
+.bubble,.pill{background:color-mix(in srgb,var(--surface) 78%,var(--theme-primary) 8%)!important;color:var(--theme-text)!important;border-color:color-mix(in srgb,var(--theme-primary) 18%,transparent)!important}
+.toast{background:var(--theme-primary)!important;border:1px solid var(--theme-gold)!important}
+.admin-color-preview{background:linear-gradient(135deg,var(--preview-bg,var(--app-bg)),var(--preview-surface,var(--surface)))!important;color:var(--theme-text)}
+.admin-color-preview p,.admin-color-preview small{color:var(--theme-muted)!important}
+.admin-color-preview button{background:var(--theme-primary)!important;color:#fff!important}
+.theme-choice{background:var(--surface)!important;border-color:color-mix(in srgb,var(--theme-primary) 18%,var(--theme-gold) 15%)!important}
+.theme-choice b{color:var(--theme-text)!important}.theme-choice small{color:var(--theme-muted)!important}
+.login-screen{background:radial-gradient(ellipse at 50% 10%,color-mix(in srgb,var(--theme-primary) 90%,#fff),var(--app-bg) 55%,color-mix(in srgb,var(--theme-primary) 76%,#000))!important}

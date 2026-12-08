@@ -408,3 +408,10 @@ body{background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--
 .login-screen{background:radial-gradient(ellipse at 50% 10%,color-mix(in srgb,var(--theme-primary) 90%,#fff),var(--app-bg) 55%,color-mix(in srgb,var(--theme-primary) 76%,#000))!important}
 
 .login-screen .login-card{background:var(--surface)!important;color:var(--theme-text)!important;border-color:color-mix(in srgb,var(--theme-gold) 55%,transparent)!important}.login-screen .login-card h1,.login-screen .login-card label{color:var(--theme-text)!important}.login-screen .login-card .muted,.login-screen .login-privacy{color:var(--theme-muted)!important}.login-screen .input-shell{background:var(--field-bg)!important}
+
+
+/* v31: mobile safe-area header spacing; prevent content from crowding the Android status bar */
+@media(max-width:900px){
+  .main,.admin-main{padding-top:calc(22px + env(safe-area-inset-top))!important}
+  .main>header,.admin-header{margin-top:3px}
+}

@@ -38,6 +38,7 @@ $("welcome").classList.add("hidden");$("login").classList.add("hidden");
 if(admin){S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("adminPanelAccess").innerHTML=S.depts.map(x=>'<button type="button" data-admin-dept="'+x.id+'"><span>▣</span><b>'+esc(x.name_fa)+'</b><small>ورود به پنل</small></button>').join("");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");$("adminUserName").textContent=S.profile.display_name||user.email;await renderAdmin("overview")}
 else{S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("adminApp").classList.add("hidden");$("app").classList.remove("hidden");await render("dashboard")}
 startSessionTracking(user.id);
+setTimeout(showNotificationPrompt,700);
 }
 async function startSessionTracking(userId){
  try{
@@ -82,6 +83,26 @@ function urlBase64ToUint8Array(value){
  const raw=atob(base64);
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
+function notificationPromptKey(){return S.user?"mahdyar_push_prompt_dismissed_v1_"+S.user.id:""}
+function closeNotificationPrompt(remember=true){const modal=$("notificationPrompt");if(modal)modal.hidden=true;if(remember&&S.user){try{localStorage.setItem(notificationPromptKey(),"1")}catch(_){}}}
+function showNotificationPrompt(){
+ if(!S.user||pushActivationDismissed())return;
+ try{if(localStorage.getItem(notificationPromptKey())==="1")return}catch(_){}
+ const modal=$("notificationPrompt");if(!modal)return;
+ const denied=("Notification" in window)&&Notification.permission==="denied";
+ const detail=$("notificationPromptDetail");const action=$("notificationPromptEnable");
+ if(denied){detail.textContent="مجوز اعلان این مرورگر قبلاً رد شده است. برای فعال‌سازی، از تنظیمات سایت در مرورگر اجازه اعلان را روشن کن.";action.textContent="متوجه شدم";action.dataset.denied="1"}
+ else{detail.textContent="با فعال‌سازی، اطلاعیه‌های مهم و پیام‌های جدید گروه جهادی مهدیار را حتی وقتی سامانه باز نیست دریافت می‌کنی.";action.textContent="فعال‌سازی اعلان‌ها";delete action.dataset.denied}
+ modal.hidden=false;
+}
+$("notificationPromptLater").onclick=()=>closeNotificationPrompt(true);
+$("notificationPromptClose").onclick=()=>closeNotificationPrompt(true);
+$("notificationPromptEnable").onclick=async()=>{
+ const button=$("notificationPromptEnable");
+ if(button.dataset.denied==="1"){closeNotificationPrompt(true);return}
+ button.disabled=true;button.textContent="در حال فعال‌سازی…";
+ try{await enableWebPush();closeNotificationPrompt(true)}catch(error){console.error("Notification permission:",error);toast("فعال‌سازی اعلان انجام نشد: "+(error.message||"دوباره تلاش کن"));button.disabled=false;button.textContent="تلاش دوباره"}
+};
 function pushActivationDismissed(){
  try{const saved=!!S.user&&localStorage.getItem("mahdyar_push_enabled_"+S.user.id)==="1";const nativeGranted=!!window.MahdyarNative&&window.MahdyarNative.hasNotificationPermission();const webGranted=("Notification" in window)&&Notification.permission==="granted";return saved&&(nativeGranted||webGranted)}catch(_){return false}
 }
@@ -112,7 +133,9 @@ async function registerNativeFcmToken(token){
 }
 window.MahdyarNativeFcmToken=token=>{registerNativeFcmToken(token).catch(error=>console.warn("FCM token:",error))};
 window.MahdyarNativePermissionResult=granted=>{
- if(!granted){toast("اجازه اعلان فعال نشد");return}
+ if(!granted){toast("اجازه اعلان فعال نشد؛ می‌توانی بعداً از تنظیمات گوشی آن را روشن کنی");return}
+ try{if(S.user)localStorage.setItem(notificationPromptKey(),"1")}catch(_){}
+ closeNotificationPrompt(false);
  const token=window.MahdyarNative&&window.MahdyarNative.getFcmToken();
  if(token)registerNativeFcmToken(token).then(()=>toast("اعلان‌های پس‌زمینه این دستگاه فعال شد"));
  else toast("مجوز فعال شد؛ سرویس اعلان در حال آماده‌سازی است");
@@ -138,10 +161,8 @@ async function enableWebPush(){
   toast("این مرورگر امکان اعلان پس‌زمینه را ندارد؛ اعلان‌های داخل برنامه هنگام باز بودن آن فعال‌اند.");
   return;
  }
- toast("اشتراک مرورگر به‌تنهایی کافی نیست؛ سرویس ارسال اعلان پس‌زمینه هنوز در سرور پیکربندی نشده است.");
- return;
  const permission=await Notification.requestPermission();
- if(permission!=="granted"){toast("اجازه اعلان فعال نشد");return;}
+ if(permission!=="granted"){toast("اجازه اعلان فعال نشد؛ اگر ردش کردی، از تنظیمات سایت در مرورگر روشنش کن");return;}
  const registration=await navigator.serviceWorker.ready;
  let subscription=await registration.pushManager.getSubscription();
  if(!subscription){

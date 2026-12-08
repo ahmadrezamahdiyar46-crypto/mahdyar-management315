@@ -26,7 +26,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build debug APK
+      - name: Build debug APK (official Mahdyar gold-green launcher icon)
+
         run: gradle --no-daemon :app:assembleDebug
         working-directory: android
       - name: Prepare APK

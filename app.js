@@ -27,16 +27,30 @@ const admin=S.profile.role==="super_admin",ids=(m.data||[]).map(x=>x.department_
 S.depts=admin?d.data:d.data.filter(x=>x.is_active&&ids.includes(x.id));
 if(!S.depts.length)throw Error("برای حساب شما واحد فعالی تعریف نشده است");
 S.dept=S.depts.find(x=>(m.data||[]).some(y=>y.department_id===x.id&&y.is_primary))||S.depts[0];
-await loadSiteSettings();subscribeToSiteSettings();subscribeToNotifications(user.id);$("userName").textContent=S.profile.display_name||user.email;
+applyCachedSiteSettings();loadSiteSettings().catch(error=>console.warn("Settings refresh:",error));subscribeToSiteSettings();subscribeToNotifications(user.id);$("userName").textContent=S.profile.display_name||user.email;
 $("userRole").textContent=admin?"مدیر کل":S.profile.role==="department_manager"?"مسئول واحد":"عضو مجموعه";
 $("department").innerHTML=S.depts.map(x=>'<option value="'+x.id+'">'+esc(x.name_fa)+'</option>').join("");
 $("department").value=S.dept.id;
 $("adminNav").classList.add("hidden");
-const sr=await db.from("app_sessions").insert({user_id:user.id,user_agent:navigator.userAgent}).select("id").single();
-if(!sr.error){S.sessionId=sr.data.id;S.heartbeat=setInterval(async()=>{if(!S.user)return;await db.from("app_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);const check=await db.from("profiles").select("is_active,session_revoked_at").eq("id",S.user.id).maybeSingle();if(check.data&&(!check.data.is_active||(check.data.session_revoked_at||null)!==S.sessionRevocationBaseline)){await signOutApp(true)}},20000)}
+
 $("welcome").classList.add("hidden");$("login").classList.add("hidden");
 if(admin){S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("adminPanelAccess").innerHTML=S.depts.map(x=>'<button type="button" data-admin-dept="'+x.id+'"><span>▣</span><b>'+esc(x.name_fa)+'</b><small>ورود به پنل</small></button>').join("");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");$("adminUserName").textContent=S.profile.display_name||user.email;await renderAdmin("overview")}
 else{S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("adminApp").classList.add("hidden");$("app").classList.remove("hidden");await render("dashboard")}
+startSessionTracking(user.id);
+}
+async function startSessionTracking(userId){
+ try{
+  const sr=await db.from("app_sessions").insert({user_id:userId,user_agent:navigator.userAgent}).select("id").single();
+  if(sr.error){console.warn("Session tracking:",sr.error);return}
+  if(!S.user||S.user.id!==userId)return;
+  S.sessionId=sr.data.id;
+  S.heartbeat=setInterval(async()=>{
+   if(!S.user||S.user.id!==userId)return;
+   await db.from("app_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",userId);
+   const check=await db.from("profiles").select("is_active,session_revoked_at").eq("id",userId).maybeSingle();
+   if(check.data&&(!check.data.is_active||(check.data.session_revoked_at||null)!==S.sessionRevocationBaseline))await signOutApp(true);
+  },20000);
+ }catch(error){console.warn("Session tracking:",error)}
 }
 $("department").onchange=()=>{S.dept=S.depts.find(x=>x.id===$("department").value);render(S.view)};
 $("adminPanelAccess").onclick=e=>{const b=e.target.closest("[data-admin-dept]");if(b)switchAdminDepartmentPanel(b.dataset.adminDept)};
@@ -89,9 +103,17 @@ function updatePushActivationUI(){
  if(adminPanel)adminPanel.hidden=active;
 }
 async function enableWebPush(){
- if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator)){
-  toast("این مرورگر از اعلان پس‌زمینه پشتیبانی نمی‌کند");return;
+ const isAndroidWebView=/\bwv\b|Version\/4\.0.*Chrome\//i.test(navigator.userAgent);
+ if(isAndroidWebView){
+  toast("اعلان پس‌زمینه در نسخه APK هنوز به سرویس بومی اندروید متصل نشده است؛ اعلان‌های داخل برنامه هنگام باز بودن آن دریافت می‌شوند.");
+  return;
  }
+ if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator)){
+  toast("این مرورگر امکان اعلان پس‌زمینه را ندارد؛ اعلان‌های داخل برنامه هنگام باز بودن آن فعال‌اند.");
+  return;
+ }
+ toast("اشتراک مرورگر به‌تنهایی کافی نیست؛ سرویس ارسال اعلان پس‌زمینه هنوز در سرور پیکربندی نشده است.");
+ return;
  const permission=await Notification.requestPermission();
  if(permission!=="granted"){toast("اجازه اعلان فعال نشد");return;}
  const registration=await navigator.serviceWorker.ready;
@@ -132,12 +154,14 @@ function subscribeToNotifications(userId){
   .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Notification realtime status:",status)});
 }
 function head(title,button){return '<div class="section-head"><h3>'+title+'</h3>'+(button||"")+'</div>'}
-async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management();applyPanelTextOverrides($("view"),S.dept?.code)}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}}
+async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management();applyPanelTextOverrides($("view"),S.dept?.code)}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}applySelectorTexts()}
 async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});if(["inventory_items","lending_records","received_loans","reports"].includes(t))q=q.eq("department_id",S.dept.id);const r=await q;if(r.error)throw r.error;return r.count||0}
 async function dashboard(){
  const homeTexts=window.MAHDYAR_HOME_TEXTS||{},ht=(key,fallback)=>homeTexts[key]||fallback;
- const n=await Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count));
- const nr=await db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(30);
+ const [n,nr]=await Promise.all([
+  Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count)),
+  db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(30)
+ ]);
  if(nr.error)throw nr.error;
  const deviceReadIds=deviceNoticeReadIds();
  const notices=(nr.data||[]).map(x=>({...x,device_read:deviceReadIds.has(String(x.id))})).slice(0,8);
@@ -376,6 +400,12 @@ async function docs(view){
 }
 async function management(){const r=await db.from("departments").select("id,name_fa,code,is_active").order("sort_order");if(r.error)throw r.error;$("view").innerHTML=head("مدیریت واحدها")+'<div class="panel"><p>مدیر کل به همه واحدها دسترسی دارد. مدیریت کاربران، نقش‌ها و تنظیمات ظاهری در مرحله بعد اضافه می‌شود.</p><div class="grid">'+r.data.map(x=>'<article class="item"><h4>'+esc(x.name_fa)+'</h4><p>'+esc(x.code)+'</p><span class="pill">'+(x.is_active?"فعال":"غیرفعال")+'</span></article>').join("")+'</div></div>'}
 
+function applyCachedSiteSettings(){
+ try{
+  const cached=JSON.parse(localStorage.getItem("mahdyar.siteSettings.v1")||"null");
+  if(cached&&typeof cached==="object")applySiteSettings(cached.content||{},cached.appearance||{});
+ }catch(error){console.warn("Cached settings:",error)}
+}
 async function loadSiteSettings(){
  const r=await db.from("site_settings").select("key,value").in("key",["content","appearance"]);
  if(r.error)throw r.error;
@@ -383,6 +413,7 @@ async function loadSiteSettings(){
  const c=rows.find(x=>x.key==="content")?.value||{};
  const t=rows.find(x=>x.key==="appearance")?.value||{};
  S.siteSettingsRefreshAt=Date.now();
+ try{localStorage.setItem("mahdyar.siteSettings.v1",JSON.stringify({content:c,appearance:t}))}catch(_){}
  applySiteSettings(c,t);
  return {content:c,appearance:t};
 }
@@ -717,6 +748,7 @@ $("adminView").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(
 }
 
 }catch(e){console.error(e);$("adminView").innerHTML='<div class="empty">خطا: '+esc(e.message)+'</div>'}
+applySelectorTexts();
 }
 /* Android/browser Back: keep the app shell alive and navigate softly to its home view. */
 const mahdyarHistoryUrl=location.pathname+location.search+"#mahdyar";
@@ -745,8 +777,9 @@ window.addEventListener("popstate",()=>{
 window.addEventListener("pageshow",()=>{history.pushState({mahdyar:true,home:true},"",mahdyarHistoryUrl)});
 /* Soft water-ripple feedback on every tappable control. */
 const applySelectorTexts=()=>{const map=window.MAHDYAR_SELECTOR_TEXTS||{};Object.entries(map).forEach(([selector,value])=>{try{document.querySelectorAll(selector).forEach(el=>{if(el.matches("input,textarea")){if(el.placeholder!==String(value))el.placeholder=String(value)}else if(el.textContent!==String(value))el.textContent=String(value)})}catch(e){console.warn("Invalid text selector:",selector)}})};
-new MutationObserver(()=>applySelectorTexts()).observe(document.documentElement,{subtree:true,childList:true});
+/* Selector overrides are applied after each rendered view instead of scanning the whole document on every DOM mutation. */
 document.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const r=b.getBoundingClientRect(),s=document.createElement("span");s.className="tap-ripple";s.style.left=(e.clientX-r.left)+"px";s.style.top=(e.clientY-r.top)+"px";b.appendChild(s);s.addEventListener("animationend",()=>s.remove(),{once:true})});
+applyCachedSiteSettings();
 loadSiteSettings().catch(console.warn);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(console.warn);
 })();

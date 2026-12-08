@@ -11,13 +11,13 @@
   "theme_color": "#073b32",
   "icons": [
     {
-      "src": "./mahdyar-app-icon.svg?v=28",
+      "src": "./mahdyar-app-icon.svg?v=29",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "./mahdyar-app-icon.svg?v=28",
+      "src": "./mahdyar-app-icon.svg?v=29",
       "sizes": "512x512",
       "type": "image/svg+xml",
       "purpose": "maskable"

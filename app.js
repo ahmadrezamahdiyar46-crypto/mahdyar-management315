@@ -369,16 +369,19 @@ document.querySelectorAll("#adminMenuNav button").forEach(b=>b.classList.toggle(
 $("adminSidebar").classList.remove("open");$("adminView").innerHTML='<div class="empty">در حال بارگذاری…</div>';
 try{
 if(v==="overview"){
-const [sessions,departments,messages,letters,items]=await Promise.all([
+const [sessions,departments,messages,letters,items,categories]=await Promise.all([
  db.from("app_sessions").select("id",{count:"exact",head:true}),
  db.from("departments").select("id,name_fa,code,is_active").order("sort_order"),
  db.from("chat_messages").select("id",{count:"exact",head:true}).is("deleted_at",null),
  db.from("letters").select("id",{count:"exact",head:true}),
- db.from("inventory_items").select("id,department_id,quantity_total,quantity_available")
+ db.from("inventory_items").select("id,department_id,category_id,quantity_total,quantity_available"),
+ db.from("inventory_categories").select("id,name,department_id").order("name")
 ]);
-if(sessions.error||departments.error||messages.error||letters.error||items.error)throw(sessions.error||departments.error||messages.error||letters.error||items.error);
+if(sessions.error||departments.error||messages.error||letters.error||items.error||categories.error)throw(sessions.error||departments.error||messages.error||letters.error||items.error||categories.error);
 const totalItems=items.data.reduce((n,x)=>n+Number(x.quantity_total||0),0),totalAvailable=items.data.reduce((n,x)=>n+Number(x.quantity_available||0),0);
-$("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>نمای کلی و آمار تجهیزات همه واحدها؛ این بخش فقط برای مشاهده و نظارت است.</p></div><div class="admin-kpis">'+[["نشست‌ها",sessions.count||0],["واحدها",departments.data.length],["پیام‌ها",messages.count||0],["نامه‌ها",letters.count||0],["مجموع تعداد تجهیزات",totalItems],["تعداد موجود",totalAvailable]].map(x=>'<div class="admin-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join("")+'</div>';
+const categoryCards=categories.data.map(c=>{const rows=items.data.filter(x=>x.category_id===c.id),qty=rows.reduce((n,x)=>n+Number(x.quantity_total||0),0),available=rows.reduce((n,x)=>n+Number(x.quantity_available||0),0),dept=departments.data.find(d=>d.id===c.department_id);return '<article class="item"><h4>'+esc(c.name)+'</h4><small class="muted">'+esc(dept?.name_fa||"واحد نامشخص")+'</small><p>تعداد وسیله: <b>'+rows.length+'</b></p><p>مجموع تعداد: <b>'+qty+'</b> · موجود: <b>'+available+'</b></p></article>'}).join("");
+$("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>نمای کلی و آمار تجهیزات همه واحدها؛ این بخش فقط برای مشاهده و نظارت است.</p></div><section class="panel" style="margin:16px 0"><div class="section-head"><h3>اعلان‌های دستگاه مدیریت</h3><button type="button" class="btn gold" id="adminEnableDeviceNotices">فعال‌سازی اعلان‌های دستگاه</button></div><p class="muted">با فعال‌سازی، اعلان‌های مربوط به حساب مدیریت روی همین دستگاه نمایش داده می‌شود.</p></section><div class="admin-kpis">'+[["نشست‌ها",sessions.count||0],["واحدها",departments.data.length],["پیام‌ها",messages.count||0],["نامه‌ها",letters.count||0],["مجموع تعداد تجهیزات",totalItems],["تعداد موجود",totalAvailable]].map(x=>'<div class="admin-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join("")+'</div><section class="panel" style="margin-top:18px"><h3 class="admin-section-title">دسته‌بندی تجهیزات و تعداد وسایل</h3><div class="grid">'+(categoryCards||'<div class="empty">هنوز دسته‌بندی‌ای ثبت نشده است.</div>')+'</div></section>';
+$("adminEnableDeviceNotices").onclick=async()=>{try{await enableWebPush()}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};
 }
 if(v==="sessions"){
 const [r,u]=await Promise.all([

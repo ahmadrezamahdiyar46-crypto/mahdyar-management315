@@ -67,6 +67,16 @@ function urlBase64ToUint8Array(value){
  const raw=atob(base64);
  return Uint8Array.from(raw,c=>c.charCodeAt(0));
 }
+function pushActivationDismissed(){
+ try{return !!S.user&&localStorage.getItem("mahdyar_push_enabled_"+S.user.id)==="1"&&("Notification" in window)&&Notification.permission==="granted"}catch(_){return false}
+}
+function updatePushActivationUI(){
+ const active=pushActivationDismissed();
+ const memberButton=$("enableDeviceNotices");
+ if(memberButton)memberButton.hidden=active;
+ const adminPanel=$("adminPushPanel");
+ if(adminPanel)adminPanel.hidden=active;
+}
 async function enableWebPush(){
  if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator)){
   toast("این مرورگر از اعلان پس‌زمینه پشتیبانی نمی‌کند");return;
@@ -92,6 +102,8 @@ async function enableWebPush(){
   updated_at:new Date().toISOString()
  },{onConflict:"endpoint"});
  if(saved.error)throw saved.error;
+ try{localStorage.setItem("mahdyar_push_enabled_"+S.user.id,"1")}catch(_){}
+ updatePushActivationUI();
  toast("اعلان‌های پس‌زمینه این دستگاه فعال شد");
 }
 function subscribeToNotifications(userId){
@@ -119,7 +131,7 @@ async function dashboard(){
  $("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>واحد فعال: '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+["اقلام انبار","سوابق امانت‌دهی","سوابق امانت‌گیری","گزارش‌ها"].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'+
   '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>یادآوری‌ها و اعلان‌های واحد '+esc(S.dept.name_fa)+'</h3><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان‌های این پنل</button>'+(notices.some(x=>!x.read_at)?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'<span class="muted">'+notices.filter(x=>!x.read_at).length+' خوانده‌نشده</span></div>'+
   (notices.length?notices.map(x=>'<article class="item" style="margin:8px 0"><b>'+esc(x.title)+'</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.read_at?'':' <button type="button" class="btn gold" data-read-notice="'+x.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">در حال حاضر یادآوری جدیدی وجود ندارد.</div>')+'</section>';
- $("enableDeviceNotices").onclick=async()=>{try{await enableWebPush()}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};
+ const enableButton=$("enableDeviceNotices");if(enableButton)enableButton.onclick=async()=>{try{await enableWebPush()}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};updatePushActivationUI();
  $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("recipient_id",S.user.id);if(z.error){toast("ثبت وضعیت خوانده‌شدن انجام نشد");return}dashboard()});
  const markAll=$("markAllNoticesRead");if(markAll)markAll.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",S.user.id).is("read_at",null);if(z.error){toast("خواندن همه اعلان‌ها انجام نشد");return}toast("همه اعلان‌ها خوانده شدند");dashboard()};
 }
@@ -445,7 +457,7 @@ if(sessions.error||departments.error||messages.error||letters.error||items.error
 const totalItems=items.data.reduce((n,x)=>n+Number(x.quantity_total||0),0),totalAvailable=items.data.reduce((n,x)=>n+Number(x.quantity_available||0),0);
 const categoryCards=categories.data.map(c=>{const rows=items.data.filter(x=>x.category_id===c.id),qty=rows.reduce((n,x)=>n+Number(x.quantity_total||0),0),available=rows.reduce((n,x)=>n+Number(x.quantity_available||0),0),dept=departments.data.find(d=>d.id===c.department_id);return '<article class="item"><h4>'+esc(c.name)+'</h4><small class="muted">'+esc(dept?.name_fa||"واحد نامشخص")+'</small><p>تعداد وسیله: <b>'+rows.length+'</b></p><p>مجموع تعداد: <b>'+qty+'</b> · موجود: <b>'+available+'</b></p></article>'}).join("");
 $("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>نمای کلی و آمار تجهیزات همه واحدها؛ این بخش فقط برای مشاهده و نظارت است.</p></div><div class="admin-kpis">'+[["نشست‌ها",sessions.count||0],["واحدها",departments.data.length],["پیام‌ها",messages.count||0],["نامه‌ها",letters.count||0],["مجموع تعداد تجهیزات",totalItems],["تعداد موجود",totalAvailable]].map(x=>'<div class="admin-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join("")+'</div><section class="panel" style="margin-top:18px"><h3 class="admin-section-title">دسته‌بندی تجهیزات و تعداد وسایل</h3><div class="grid">'+(categoryCards||'<div class="empty">هنوز دسته‌بندی‌ای ثبت نشده است.</div>')+'</div></section>';
-const adminPushPanel=$("adminPushPanel");if(adminPushPanel)adminPushPanel.hidden=false;const adminPushButton=$("adminEnableDeviceNotices");if(adminPushButton)adminPushButton.onclick=async()=>{adminPushButton.disabled=true;adminPushButton.textContent="در حال فعال‌سازی…";try{await enableWebPush();adminPushButton.textContent="اعلان این دستگاه فعال است"}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+(e.message||"خطای نامشخص"));adminPushButton.disabled=false;adminPushButton.textContent="تلاش دوباره برای فعال‌سازی"}};
+const adminPushPanel=$("adminPushPanel");if(adminPushPanel)adminPushPanel.hidden=pushActivationDismissed();const adminPushButton=$("adminEnableDeviceNotices");if(adminPushButton)adminPushButton.onclick=async()=>{adminPushButton.disabled=true;adminPushButton.textContent="در حال فعال‌سازی…";try{await enableWebPush();adminPushButton.textContent="اعلان این دستگاه فعال است"}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+(e.message||"خطای نامشخص"));adminPushButton.disabled=false;adminPushButton.textContent="تلاش دوباره برای فعال‌سازی"}};
 }
 if(v==="notices"){
 const [profilesResult,departmentsResult,membershipsResult,historyResult]=await Promise.all([

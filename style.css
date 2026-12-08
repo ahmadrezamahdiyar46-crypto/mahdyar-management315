@@ -220,3 +220,6 @@ input:focus,select:focus,textarea:focus{
 
 /* Ensure the shared member bottom navigation is always visible on mobile */
 @media(max-width:720px){#memberBottomNav.phone-bottom-nav{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;z-index:999!important;right:10px!important;left:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}}
+
+/* Reliable mobile bottom navigation for member and admin apps */
+@media(max-width:900px){#memberBottomNav,#adminBottomNav{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;z-index:9999!important;right:10px!important;left:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}}

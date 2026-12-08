@@ -293,3 +293,15 @@ input:focus,select:focus,textarea:focus{
 .login-brand-logo{display:block;width:118px;height:136px;object-fit:contain;margin:0 auto 14px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.15))}
 .welcome-screen{background-color:var(--welcome-base,#041f1b)}
 @media(max-width:600px){.brand-logo{width:min(180px,54vw);max-height:190px}.login-brand-logo{width:98px;height:114px}}
+
+/* Version 20: animated official logo and refreshed print documents */
+.sidebar-brand-logo{width:58px;height:66px;object-fit:contain;filter:drop-shadow(0 5px 12px #0003);animation:mahdyarLogoFloat 5s ease-in-out infinite}
+.header-brand-logo{position:absolute;left:0;top:0;width:48px;height:55px;object-fit:contain;filter:drop-shadow(0 3px 8px #0b493522);animation:mahdyarLogoFloat 5.5s ease-in-out infinite}
+.main>header,.admin-header{position:relative;padding-left:62px}
+.brand-logo,.login-brand-logo{animation:mahdyarLogoFloat 5s ease-in-out infinite,mahdyarLogoGlow 4s ease-in-out infinite}
+.brand-logo{width:min(230px,60vw);max-height:238px}
+.login-brand-logo{width:132px;height:150px}
+@keyframes mahdyarLogoFloat{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-8px) rotate(1deg)}}
+@keyframes mahdyarLogoGlow{0%,100%{filter:drop-shadow(0 8px 16px #0b7b7850)}50%{filter:drop-shadow(0 12px 26px #e4c47d88)}}
+@media(max-width:600px){.header-brand-logo{width:39px;height:46px}.main>header,.admin-header{padding-left:48px}.sidebar-brand-logo{width:48px;height:55px}.brand-logo{width:min(190px,56vw)}.login-brand-logo{width:110px;height:126px}}
+@media(prefers-reduced-motion:reduce){.brand-logo,.login-brand-logo,.sidebar-brand-logo,.header-brand-logo{animation:none}}

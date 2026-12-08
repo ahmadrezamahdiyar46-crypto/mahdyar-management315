@@ -2,7 +2,7 @@
 const URL="https://xmcgqvjrvfqwbycaizfq.supabase.co",KEY="sb_publishable_LK5pyhUstewxqsubABxj4A_Y3NzDHIt";
 const VAPID_PUBLIC_KEY="BDk3JUWtpi5QKcuhsNBqSmV6WFW40z1hqI0V52_PWq3nK6GHPZgR4Gxs8n3sXQf4BtPbCDXF-tj7WQeWxX-DhlU";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null};
+const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null,siteSettingsChannel:null,siteSettingsRefreshAt:0};
 const titles={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها",management:"مدیریت سامانه"};
 const memberNavLabels={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -27,7 +27,7 @@ const admin=S.profile.role==="super_admin",ids=(m.data||[]).map(x=>x.department_
 S.depts=admin?d.data:d.data.filter(x=>x.is_active&&ids.includes(x.id));
 if(!S.depts.length)throw Error("برای حساب شما واحد فعالی تعریف نشده است");
 S.dept=S.depts.find(x=>(m.data||[]).some(y=>y.department_id===x.id&&y.is_primary))||S.depts[0];
-await loadSiteSettings();subscribeToNotifications(user.id);$("userName").textContent=S.profile.display_name||user.email;
+await loadSiteSettings();subscribeToSiteSettings();subscribeToNotifications(user.id);$("userName").textContent=S.profile.display_name||user.email;
 $("userRole").textContent=admin?"مدیر کل":S.profile.role==="department_manager"?"مسئول واحد":"عضو مجموعه";
 $("department").innerHTML=S.depts.map(x=>'<option value="'+x.id+'">'+esc(x.name_fa)+'</option>').join("");
 $("department").value=S.dept.id;
@@ -45,7 +45,7 @@ async function switchAdminDepartmentPanel(id){if(S.profile?.role!=="super_admin"
 async function returnToAdmin(){if(!S.adminInMemberPanel)return;S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");await renderAdmin(S.adminView||"overview")}
 $("nav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("menu").onclick=()=>$("sidebar").classList.toggle("open");$("refresh").onclick=()=>render(S.view);
-async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
+async function signOutApp(forced=false){if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}if(S.notificationChannel){db.removeChannel(S.notificationChannel);S.notificationChannel=null}if(S.siteSettingsChannel){db.removeChannel(S.siteSettingsChannel);S.siteSettingsChannel=null}if(S.heartbeat)clearInterval(S.heartbeat);if(S.sessionId&&S.user)await db.from("app_sessions").update({signed_out_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",S.user.id);await db.auth.signOut({scope:"local"});S.user=null;S.sessionId=null;S.sessionRevocationBaseline=null;$("app").classList.add("hidden");$("adminApp").classList.add("hidden");$("login").classList.add("hidden");$("welcome").classList.remove("hidden");$("password").value="";if(forced)alert("نشست شما توسط مدیر سامانه پایان داده شد. برای ورود دوباره، مجدداً وارد شوید.")}
 $("logout").onclick=signOutApp;$("adminLogout").onclick=signOutApp;$("logoutTop").onclick=()=>signOutApp();$("adminLogoutTop").onclick=()=>signOutApp();
 function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
@@ -376,7 +376,38 @@ async function docs(view){
 }
 async function management(){const r=await db.from("departments").select("id,name_fa,code,is_active").order("sort_order");if(r.error)throw r.error;$("view").innerHTML=head("مدیریت واحدها")+'<div class="panel"><p>مدیر کل به همه واحدها دسترسی دارد. مدیریت کاربران، نقش‌ها و تنظیمات ظاهری در مرحله بعد اضافه می‌شود.</p><div class="grid">'+r.data.map(x=>'<article class="item"><h4>'+esc(x.name_fa)+'</h4><p>'+esc(x.code)+'</p><span class="pill">'+(x.is_active?"فعال":"غیرفعال")+'</span></article>').join("")+'</div></div>'}
 
-async function loadSiteSettings(){const r=await db.from("site_settings").select("key,value").in("key",["content","appearance"]);if(r.error)throw r.error;const c=(r.data||[]).find(x=>x.key==="content")?.value||{};const t=(r.data||[]).find(x=>x.key==="appearance")?.value||{};applySiteSettings(c,t)}
+async function loadSiteSettings(){
+ const r=await db.from("site_settings").select("key,value").in("key",["content","appearance"]);
+ if(r.error)throw r.error;
+ const rows=r.data||[];
+ const c=rows.find(x=>x.key==="content")?.value||{};
+ const t=rows.find(x=>x.key==="appearance")?.value||{};
+ S.siteSettingsRefreshAt=Date.now();
+ applySiteSettings(c,t);
+ return {content:c,appearance:t};
+}
+function subscribeToSiteSettings(){
+ if(S.siteSettingsChannel)db.removeChannel(S.siteSettingsChannel);
+ S.siteSettingsChannel=db.channel("mahdyar-global-site-settings")
+  .on("postgres_changes",{event:"*",schema:"public",table:"site_settings"},async payload=>{
+   if(!S.user)return;
+   try{
+    await loadSiteSettings();
+    if(S.adminView==="appearance"&&S.profile?.role==="super_admin")renderAdmin("appearance");
+    toast("تنظیمات سراسری سامانه به‌روزرسانی شد");
+   }catch(error){console.error("Global settings sync:",error)}
+  }).subscribe(status=>{
+   if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Global settings realtime:",status);
+  });
+}
+document.addEventListener("visibilitychange",()=>{
+ if(document.visibilityState==="visible"&&S.user&&Date.now()-S.siteSettingsRefreshAt>20000){
+  loadSiteSettings().catch(error=>console.warn("Settings refresh:",error));
+ }
+});
+window.addEventListener("focus",()=>{
+ if(S.user&&Date.now()-S.siteSettingsRefreshAt>20000)loadSiteSettings().catch(error=>console.warn("Settings refresh:",error));
+});
 
 function applyPanelTextOverrides(root,code){
  const catalog=window.MAHDYAR_PANEL_TEXT_CATALOG||{},values=window.MAHDYAR_PANEL_TEXTS||{},saved=values[code]||{};
@@ -635,8 +666,14 @@ form.onsubmit=async e=>{
    coverUrl=db.storage.from("site-covers").getPublicUrl(path).data.publicUrl;
   }
   const value={preset,primary:f.get("primary"),gold:f.get("gold"),pageBg:f.get("pageBg"),surface:f.get("surface"),textMain:f.get("textMain"),textMuted:f.get("textMuted"),textAccent:f.get("textAccent"),motion:f.get("motion")==="on",depth:f.get("depth")==="on",speed:f.get("speed"),coverUrl};
-  const z=await db.from("site_settings").upsert({key:"appearance",value,updated_by:S.user.id});if(z.error)throw z.error;
-  applySiteSettings({},value);toast("قالب، رنگ‌ها و کاور در همه دستگاه‌ها ذخیره شدند");renderAdmin("appearance");
+  const z=await db.from("site_settings").upsert({key:"appearance",value,updated_by:S.user.id},{onConflict:"key"}).select("key,value").single();
+  if(z.error)throw z.error;
+  if(z.data?.key!=="appearance"||!z.data?.value)throw Error("ذخیره تنظیمات در سرور تأیید نشد");
+  const saved=z.data.value;
+  if(JSON.stringify(saved)!==JSON.stringify(value))throw Error("مقادیر ذخیره‌شده با تنظیمات انتخابی یکسان نیستند");
+  await loadSiteSettings();
+  toast("تنظیمات ظاهر در سرور ذخیره و تأیید شد؛ دستگاه‌های دیگر نیز همگام می‌شوند");
+  renderAdmin("appearance");
  }catch(err){console.error(err);alert("ذخیره ظاهر انجام نشد: "+err.message)}
 };
 }

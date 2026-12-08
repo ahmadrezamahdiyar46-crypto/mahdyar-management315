@@ -1,5 +1,6 @@
 (()=>{"use strict";
 const URL="https://xmcgqvjrvfqwbycaizfq.supabase.co",KEY="sb_publishable_LK5pyhUstewxqsubABxj4A_Y3NzDHIt";
+const VAPID_PUBLIC_KEY="BDk3JUWtpi5QKcuhsNBqSmV6WFW40z1hqI0V52_PWq3nK6GHPZgR4Gxs8n3sXQf4BtPbCDXF-tj7WQeWxX-DhlU";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null};
 const titles={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها",management:"مدیریت سامانه"};
@@ -59,6 +60,39 @@ function buildPhoneNav(targetId,kind,active){
 function updatePhoneNav(kind,active){buildPhoneNav(kind==="member"?"memberBottomNav":"adminBottomNav",kind,active);const n=$(kind==="member"?"memberBottomNav":"adminBottomNav");if(n){n.classList.remove("hidden");n.style.visibility="visible";n.style.pointerEvents="auto"}}
 $("memberBottomNav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b)renderAdmin(b.dataset.adminView)};
+function urlBase64ToUint8Array(value){
+ const padding="=".repeat((4-value.length%4)%4);
+ const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");
+ const raw=atob(base64);
+ return Uint8Array.from(raw,c=>c.charCodeAt(0));
+}
+async function enableWebPush(){
+ if(!("Notification" in window)||!("PushManager" in window)||!("serviceWorker" in navigator)){
+  toast("این مرورگر از اعلان پس‌زمینه پشتیبانی نمی‌کند");return;
+ }
+ const permission=await Notification.requestPermission();
+ if(permission!=="granted"){toast("اجازه اعلان فعال نشد");return;}
+ const registration=await navigator.serviceWorker.ready;
+ let subscription=await registration.pushManager.getSubscription();
+ if(!subscription){
+  subscription=await registration.pushManager.subscribe({
+   userVisibleOnly:true,
+   applicationServerKey:urlBase64ToUint8Array(VAPID_PUBLIC_KEY)
+  });
+ }
+ const json=subscription.toJSON();
+ if(!json.keys?.p256dh||!json.keys?.auth)throw Error("اطلاعات اشتراک اعلان کامل نیست");
+ const saved=await db.from("push_subscriptions").upsert({
+  user_id:S.user.id,
+  endpoint:subscription.endpoint,
+  p256dh:json.keys.p256dh,
+  auth:json.keys.auth,
+  expiration_time:subscription.expirationTime,
+  updated_at:new Date().toISOString()
+ },{onConflict:"endpoint"});
+ if(saved.error)throw saved.error;
+ toast("اعلان‌های پس‌زمینه این دستگاه فعال شد");
+}
 function subscribeToNotifications(userId){
  if(S.notificationChannel)db.removeChannel(S.notificationChannel);
  S.notificationChannel=db.channel("mahdyar-notifications-"+userId)
@@ -84,7 +118,7 @@ async function dashboard(){
  $("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>واحد فعال: '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+["اقلام انبار","سوابق امانت‌دهی","سوابق امانت‌گیری","گزارش‌ها"].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'+
   '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>یادآوری‌ها و اعلان‌ها</h3><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان‌های دستگاه</button>'+(notices.some(x=>!x.read_at)?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'<span class="muted">'+notices.filter(x=>!x.read_at).length+' خوانده‌نشده</span></div>'+
   (notices.length?notices.map(x=>'<article class="item" style="margin:8px 0"><b>'+esc(x.title)+'</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.read_at?'':' <button type="button" class="btn gold" data-read-notice="'+x.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">در حال حاضر یادآوری جدیدی وجود ندارد.</div>')+'</section>';
- $("enableDeviceNotices").onclick=async()=>{if(!("Notification" in window)){toast("این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند");return}const permission=await Notification.requestPermission();if(permission!=="granted"){toast("اجازه اعلان فعال نشد");return}toast("اعلان‌های دستگاه فعال شد");notices.filter(x=>!x.read_at).forEach(x=>{const key="mahdyar.notice."+x.id;if(!localStorage.getItem(key)){new Notification(x.title,{body:x.body,icon:"./pwa-icons/icon-192.png"});localStorage.setItem(key,"1")}})};
+ $("enableDeviceNotices").onclick=async()=>{try{await enableWebPush()}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};
  $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("recipient_id",S.user.id);if(z.error){toast("ثبت وضعیت خوانده‌شدن انجام نشد");return}dashboard()});
  const markAll=$("markAllNoticesRead");if(markAll)markAll.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",S.user.id).is("read_at",null);if(z.error){toast("خواندن همه اعلان‌ها انجام نشد");return}toast("همه اعلان‌ها خوانده شدند");dashboard()};
 }

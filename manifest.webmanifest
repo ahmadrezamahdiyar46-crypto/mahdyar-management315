@@ -4,23 +4,26 @@
   "description": "سامانه مدیریت واحدها و تجهیزات گروه جهادی مهدیار",
   "lang": "fa",
   "dir": "rtl",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/mahdyar-management315/",
+  "start_url": "/mahdyar-management315/",
+  "scope": "/mahdyar-management315/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#f3f7f2",
   "theme_color": "#073b32",
+  "prefer_related_applications": false,
   "icons": [
     {
-      "src": "./mahdyar-app-icon.svg?v=29",
+      "src": "./pwa-icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./mahdyar-app-icon.svg?v=29",
+      "src": "./pwa-icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

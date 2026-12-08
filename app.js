@@ -50,7 +50,7 @@ $("logout").onclick=signOutApp;$("adminLogout").onclick=signOutApp;$("logoutTop"
 function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
  const memberShort={dashboard:memberNavLabels.dashboard,inventory:memberNavLabels.inventory,lending:memberNavLabels.lending,received:memberNavLabels.received,chat:memberNavLabels.chat,reports:memberNavLabels.reports,letters:memberNavLabels.letters};
- const adminShort={overview:"نمای کلی",sessions:"نشست‌ها",content:"متن‌ها",departments:"بخش‌ها",appearance:"ظاهر",letters:"نامه‌ها",chat:"گفت‌وگو"};
+ const adminShort={overview:"نمای کلی",sessions:"نشست‌ها",content:"ویرایش پنل‌ها",departments:"بخش‌ها",appearance:"ظاهر",letters:"نامه‌ها",chat:"گفت‌وگو"};
  const items=kind==="member"
   ?Object.keys(memberNavLabels).map(key=>({key,label:memberShort[key]||memberNavLabels[key]}))
   :Object.keys(adminLabels).map(key=>({key,label:adminShort[key]||adminLabels[key]}));
@@ -116,7 +116,7 @@ async function dashboard(){
  if(nr.error)throw nr.error;
  const notices=nr.data||[];
  $("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>واحد فعال: '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+["اقلام انبار","سوابق امانت‌دهی","سوابق امانت‌گیری","گزارش‌ها"].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'+
-  '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>یادآوری‌ها و اعلان‌ها</h3><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان‌های دستگاه</button>'+(notices.some(x=>!x.read_at)?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'<span class="muted">'+notices.filter(x=>!x.read_at).length+' خوانده‌نشده</span></div>'+
+  '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>یادآوری‌ها و اعلان‌های واحد '+esc(S.dept.name_fa)+'</h3><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان‌های این پنل</button>'+(notices.some(x=>!x.read_at)?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'<span class="muted">'+notices.filter(x=>!x.read_at).length+' خوانده‌نشده</span></div>'+
   (notices.length?notices.map(x=>'<article class="item" style="margin:8px 0"><b>'+esc(x.title)+'</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.read_at?'':' <button type="button" class="btn gold" data-read-notice="'+x.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">در حال حاضر یادآوری جدیدی وجود ندارد.</div>')+'</section>';
  $("enableDeviceNotices").onclick=async()=>{try{await enableWebPush()}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};
  $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("recipient_id",S.user.id);if(z.error){toast("ثبت وضعیت خوانده‌شدن انجام نشد");return}dashboard()});

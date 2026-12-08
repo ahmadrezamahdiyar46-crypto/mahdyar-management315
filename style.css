@@ -424,3 +424,20 @@ body{background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--
  #memberBottomNav.phone-bottom-nav button{flex:0 0 auto!important;min-width:76px!important;padding-inline:8px!important;font-size:11px!important}
  #memberBottomNav .phone-nav-label{font-size:10px!important;white-space:nowrap!important}
 }
+
+/* v33: modern per-device notification permission prompt */
+.notification-modal[hidden]{display:none!important}
+.notification-modal{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:22px;background:rgba(3,24,20,.68);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:noticeOverlayIn .22s ease both}
+.notification-card{position:relative;width:min(100%,390px);padding:30px 24px 23px;text-align:center;border:1px solid rgba(218,190,117,.65);border-radius:27px;background:linear-gradient(155deg,#fffdf6 0%,#f4f0e3 100%);box-shadow:0 24px 80px rgba(0,0,0,.32);color:#183d32;animation:noticeCardIn .3s cubic-bezier(.2,.8,.2,1) both}
+.notification-close{position:absolute;top:12px;left:14px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(15,69,55,.08);color:#31594d;font-size:24px;line-height:1}
+.notification-emblem{display:grid;place-items:center;width:66px;height:66px;margin:2px auto 15px;border-radius:21px;background:linear-gradient(145deg,#0b5946,#123a31);color:#e5c779;font-size:32px;box-shadow:0 8px 22px rgba(10,65,50,.22)}
+.notification-kicker{font-size:11px;font-weight:800;letter-spacing:.5px;color:#987b37}
+.notification-card h2{margin:10px 0 9px;font-size:21px;font-weight:900;color:#153e32}
+.notification-card p{margin:0 auto 21px;max-width:310px;font-size:13px;line-height:2;color:#56685e}
+.notification-actions{display:grid;gap:9px}
+.notification-allow,.notification-later{min-height:48px;border-radius:15px;font-family:inherit;font-weight:800;cursor:pointer}
+.notification-allow{border:1px solid #c6a657;background:linear-gradient(110deg,#d9bd72,#b9913f);color:#173b30;box-shadow:0 7px 17px rgba(171,133,49,.22)}
+.notification-later{border:1px solid rgba(22,67,53,.13);background:rgba(22,67,53,.06);color:#466157}
+.notification-card small{display:block;margin-top:15px;font-size:10px;line-height:1.8;color:#7a877f}
+@keyframes noticeOverlayIn{from{opacity:0}to{opacity:1}}
+@keyframes noticeCardIn{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}

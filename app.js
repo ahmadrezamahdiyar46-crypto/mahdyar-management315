@@ -3,8 +3,8 @@ const URL="https://xmcgqvjrvfqwbycaizfq.supabase.co",KEY="sb_publishable_LK5pyhU
 const VAPID_PUBLIC_KEY="BDk3JUWtpi5QKcuhsNBqSmV6WFW40z1hqI0V52_PWq3nK6GHPZgR4Gxs8n3sXQf4BtPbCDXF-tj7WQeWxX-DhlU";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null,siteSettingsChannel:null,siteSettingsPoll:null,siteSettingsRefreshAt:0};
-const titles={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها",management:"مدیریت سامانه"};
-const memberNavLabels={dashboard:"پنل اصلی",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها"};
+const titles={dashboard:"پنل اصلی",notices:"اعلان‌ها",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها",management:"مدیریت سامانه"};
+const memberNavLabels={dashboard:"پنل اصلی",notices:"اعلان‌ها",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const toast=m=>{$("toast").textContent=m;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2500)};
 const rememberedEmail=localStorage.getItem("mahdyar.email")||"";
@@ -180,8 +180,22 @@ function subscribeToNotifications(userId){
   .subscribe(status=>{if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")console.warn("Notification realtime status:",status)});
 }
 function head(title,button){return '<div class="section-head"><h3>'+title+'</h3>'+(button||"")+'</div>'}
-async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management();applyPanelTextOverrides($("view"),S.dept?.code)}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}applySelectorTexts()}
+async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="notices")await memberNotices();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management();applyPanelTextOverrides($("view"),S.dept?.code)}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}applySelectorTexts()}
 async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});if(["inventory_items","lending_records","received_loans","reports"].includes(t))q=q.eq("department_id",S.dept.id);const r=await q;if(r.error)throw r.error;return r.count||0}
+async function memberNotices(){
+ const result=await db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(100);
+ if(result.error)throw result.error;
+ const readIds=deviceNoticeReadIds();
+ const notices=(result.data||[]).map(n=>({...n,device_read:readIds.has(String(n.id))}));
+ const unread=notices.filter(n=>!n.device_read);
+ $("view").innerHTML='<div class="hero"><h3>اعلان‌ها و اطلاعیه‌ها</h3><p>تمام پیام‌ها و اطلاعیه‌های ارسال‌شده برای حساب شما در این بخش نمایش داده می‌شوند.</p></div>'+
+ '<section class="panel" style="margin-top:16px"><div class="section-head"><h3>صندوق اعلان‌ها</h3><span class="muted">'+unread.length+' خوانده‌نشده</span><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان گوشی</button>'+(unread.length?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'</div>'+
+ (notices.length?notices.map(n=>'<article class="item" style="margin:10px 0"><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+new Date(n.created_at).toLocaleString("fa-IR")+'</small>'+(n.device_read?' <span class="muted">خوانده‌شده</span>':' <button type="button" class="btn gold" data-read-notice="'+n.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">هنوز اعلانی برای شما ثبت نشده است.</div>')+'</section>';
+ const enable=$("enableDeviceNotices");if(enable)enable.onclick=async()=>{try{await enableWebPush();toast("درخواست فعال‌سازی اعلان انجام شد")}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};
+ updatePushActivationUI();
+ $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=()=>{setDeviceNoticeRead(b.dataset.readNotice);memberNotices()});
+ const mark=$("markAllNoticesRead");if(mark)mark.onclick=()=>{setAllDeviceNoticesRead(notices.map(n=>n.id));memberNotices()};
+}
 async function dashboard(){
  const homeTexts=window.MAHDYAR_HOME_TEXTS||{},ht=(key,fallback)=>homeTexts[key]||fallback;
  const [n,nr]=await Promise.all([

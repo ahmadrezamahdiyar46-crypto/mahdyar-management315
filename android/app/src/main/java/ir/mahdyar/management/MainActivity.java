@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
+import android.view.WindowInsets;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
@@ -49,12 +50,20 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(android.graphics.Color.rgb(7, 59, 50));
         getWindow().setNavigationBarColor(android.graphics.Color.rgb(7, 59, 50));
         FrameLayout root = new FrameLayout(this);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            int topInset = Build.VERSION.SDK_INT >= 30
+                ? insets.getInsets(WindowInsets.Type.statusBars()).top
+                : insets.getSystemWindowInsetTop();
+            view.setPadding(0, topInset, 0, 0);
+            return insets.consumeSystemWindowInsets();
+        });
         webView = new WebView(this);
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
         root.addView(webView, new FrameLayout.LayoutParams(-1, -1));
         root.addView(progress, new FrameLayout.LayoutParams(-1, 5));
         setContentView(root);
+        root.requestApplyInsets();
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);

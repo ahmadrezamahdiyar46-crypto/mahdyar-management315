@@ -53,7 +53,7 @@ function buildPhoneNav(targetId,kind,active){
  const adminShort={overview:"نمای کلی",sessions:"نشست‌ها",notices:"اعلان‌ها",content:"متن‌ها",departments:"بخش‌ها",appearance:"ظاهر",letters:"نامه‌ها",chat:"گفت‌وگو"};
  const items=kind==="member"
   ?Object.keys(memberNavLabels).filter(key=>!["content","texts","text","editor"].includes(key)&&!String(memberNavLabels[key]||"").includes("متن")).map(key=>({key,label:memberShort[key]||memberNavLabels[key]}))
-  :Object.keys(adminLabels).filter(key=>!["content","texts","text","editor"].includes(key)&&!String(adminLabels[key]||"").includes("متن")).map(key=>({key,label:adminShort[key]||adminLabels[key]}));
+  :Object.keys(adminLabels).map(key=>({key,label:adminShort[key]||adminLabels[key]}));
  const attr=kind==="member"?"data-view":"data-admin-view";
  target.innerHTML=items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'" aria-label="'+esc(x.label)+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("");
 }

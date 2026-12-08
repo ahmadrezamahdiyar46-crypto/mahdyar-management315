@@ -322,3 +322,34 @@ input:focus,select:focus,textarea:focus{
  .main>header #adminReturn{width:88px;min-width:0;padding:8px 4px;font-size:10px}
  .main>header #logoutTop{width:58px;min-width:0;padding:8px 2px;font-size:10px;justify-self:stretch}
 }
+
+/* v23: apply the selected appearance palette throughout every workspace */
+:root{--theme-primary:var(--green,#0a5547);--theme-gold:var(--gold,#c9a45b)}
+body{background:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--theme-primary) 12%,transparent) 0,transparent 36%),var(--paper)!important;color:var(--ink)!important}
+.app,.admin-app{background:var(--paper)!important}
+.app aside,.admin-sidebar{background:linear-gradient(165deg,color-mix(in srgb,var(--theme-primary) 90%,#fff),color-mix(in srgb,var(--theme-primary) 78%,#000) 58%,color-mix(in srgb,var(--theme-primary) 62%,#000))!important}
+.app nav button.active,.app nav button:hover,.admin-sidebar nav button:hover,.admin-sidebar nav button.active{box-shadow:inset -3px 0 var(--theme-gold)!important;border-color:color-mix(in srgb,var(--theme-gold) 38%,transparent)!important}
+.app nav button:before,.app nav button.active:before{border-color:var(--theme-gold)!important}
+.app nav button.active:before{background:var(--theme-gold)!important}
+.admin-menu-label,.admin-identity{border-color:color-mix(in srgb,var(--theme-gold) 38%,transparent)!important}
+.admin-crown{background:var(--theme-gold)!important}
+.main,.admin-main{color:var(--ink)!important}
+header h2,.admin-header h2,.section-head h3,.item h4,.stat b,.admin-view .admin-section-title,.admin-view .admin-kpi b{color:var(--theme-primary)!important}
+.hero{background:radial-gradient(circle at 8% 15%,#ffffff20,transparent 27%),linear-gradient(115deg,color-mix(in srgb,var(--theme-primary) 82%,#fff),var(--theme-primary) 52%,color-mix(in srgb,var(--theme-primary) 72%,#000))!important}
+.btn,.primary,.login-submit{background:linear-gradient(110deg,color-mix(in srgb,var(--theme-primary) 82%,#fff),color-mix(in srgb,var(--theme-primary) 86%,#000))!important;color:#fff!important}
+.btn.gold{background:color-mix(in srgb,var(--theme-gold) 24%,#fff)!important;color:color-mix(in srgb,var(--theme-primary) 72%,#222)!important;border-color:color-mix(in srgb,var(--theme-gold) 55%,#fff)!important}
+.login-card:before{background:linear-gradient(90deg,transparent,var(--theme-gold),transparent)!important}
+.login h1{color:var(--theme-primary)!important}
+input:focus,select:focus,textarea:focus,.login input:focus,.main input:focus,.main textarea:focus,.main select:focus{border-color:var(--theme-gold)!important;box-shadow:0 0 0 4px color-mix(in srgb,var(--theme-gold) 18%,transparent)!important}
+.admin-view .admin-kpi,.stat,.panel,.item{border-color:color-mix(in srgb,var(--theme-primary) 15%,#e6ede7)!important}
+.admin-view th{color:color-mix(in srgb,var(--theme-primary) 68%,#8b6a2c)!important}
+.phone-bottom-nav{background:color-mix(in srgb,var(--theme-primary) 92%,#000)!important;border-color:color-mix(in srgb,var(--theme-gold) 48%,transparent)!important}
+.phone-bottom-nav button.active{color:var(--theme-gold)!important;border-color:color-mix(in srgb,var(--theme-gold) 48%,transparent)!important}
+.brand-logo,.sidebar-brand-logo{filter:brightness(0) invert(1) drop-shadow(0 5px 13px color-mix(in srgb,var(--theme-gold) 75%,transparent))!important}
+.header-brand-logo{padding:3px;background:#fff;border:1px solid color-mix(in srgb,var(--theme-gold) 70%,#fff);border-radius:11px;filter:drop-shadow(0 3px 8px color-mix(in srgb,var(--theme-primary) 35%,transparent))!important}
+.inventory-photo{display:block;width:100%;max-height:230px;object-fit:cover;border-radius:15px;margin-bottom:12px;background:var(--paper)}
+.item-photo-options{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.item-photo-options button{flex:1 1 150px}
+.item-photo-preview{display:block;width:min(100%,360px);max-height:260px;object-fit:contain;margin-top:12px;border:1px solid color-mix(in srgb,var(--theme-primary) 18%,#fff);border-radius:14px;background:#fff}
+@media(max-width:600px){.inventory-photo{max-height:190px}.item-photo-options{display:grid;grid-template-columns:1fr 1fr}}
+.welcome-screen .brand-logo{filter:brightness(0) invert(1) drop-shadow(0 5px 18px var(--theme-gold))!important}

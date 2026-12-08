@@ -64,7 +64,6 @@ async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.
 async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});if(["inventory_items","lending_records","received_loans","reports"].includes(t))q=q.eq("department_id",S.dept.id);const r=await q;if(r.error)throw r.error;return r.count||0}
 async function dashboard(){
  const n=await Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count));
- try{await db.rpc("deliver_due_loan_notifications")}catch(e){console.warn("loan notification check:",e)}
  const nr=await db.from("notifications").select("id,title,body,notification_type,created_at,read_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(8);
  if(nr.error)throw nr.error;
  const notices=nr.data||[];

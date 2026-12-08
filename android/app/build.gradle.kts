@@ -22,8 +22,9 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    dependencies {
-        implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
-        implementation("com.google.firebase:firebase-messaging")
-    }
+}
+
+dependencies {
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.google.firebase:firebase-messaging")
 }

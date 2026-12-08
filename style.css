@@ -217,3 +217,6 @@ input:focus,select:focus,textarea:focus{
 .chat-attachment-name{display:block;color:#6b7d72;margin-top:5px}
 .chat-media{display:block;max-width:min(100%,360px);max-height:300px;object-fit:contain;border-radius:12px;margin:9px 0;background:#e8eee9}
 @media(max-width:680px){.chat-form{flex-direction:column}.chat-compose{width:100%}.chat-form .btn{width:100%}.admin-panel-access{max-height:31vh}}
+
+/* Ensure the shared member bottom navigation is always visible on mobile */
+@media(max-width:720px){#memberBottomNav.phone-bottom-nav{display:flex!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;position:fixed!important;z-index:999!important;right:10px!important;left:10px!important;bottom:calc(8px + env(safe-area-inset-bottom))!important}}

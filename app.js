@@ -161,7 +161,7 @@ async function loans(view){
  $("loanForm").onsubmit=async e=>{
   e.preventDefault();const fd=new FormData(e.target),due=String(fd.get("due_at")||"");
   if(!due||new Date(due+"T23:59:59")<=new Date()){toast("موعد بازگشت باید در آینده باشد");return}
-  const dueAt=new Date(due+"T12:00:00").toISOString(),quantity=Number(fd.get("quantity"));
+  const dueAt=new Date(due+"T23:59:00").toISOString(),quantity=Number(fd.get("quantity"));
   if(!Number.isInteger(quantity)||quantity<1){toast("تعداد واردشده معتبر نیست");return}
   const submit=e.submitter;submit.disabled=true;submit.textContent="در حال ثبت…";
   try{

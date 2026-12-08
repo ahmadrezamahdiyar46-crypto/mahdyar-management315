@@ -62,7 +62,17 @@ $("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if
 function head(title,button){return '<div class="section-head"><h3>'+title+'</h3>'+(button||"")+'</div>'}
 async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management()}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}}
 async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});if(["inventory_items","lending_records","received_loans","reports"].includes(t))q=q.eq("department_id",S.dept.id);const r=await q;if(r.error)throw r.error;return r.count||0}
-async function dashboard(){const n=await Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count));$("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>واحد فعال: '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+["اقلام انبار","سوابق امانت‌دهی","سوابق امانت‌گیری","گزارش‌ها"].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'}
+async function dashboard(){
+ const n=await Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count));
+ try{await db.rpc("deliver_due_loan_notifications")}catch(e){console.warn("loan notification check:",e)}
+ const nr=await db.from("notifications").select("id,title,body,notification_type,created_at,read_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(8);
+ if(nr.error)throw nr.error;
+ const notices=nr.data||[];
+ $("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>واحد فعال: '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+["اقلام انبار","سوابق امانت‌دهی","سوابق امانت‌گیری","گزارش‌ها"].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'+
+  '<section class="panel" style="margin-top:18px"><div class="section-head"><h3>یادآوری‌ها و اعلان‌ها</h3><span class="muted">'+notices.filter(x=>!x.read_at).length+' خوانده‌نشده</span></div>'+
+  (notices.length?notices.map(x=>'<article class="item" style="margin:8px 0"><b>'+esc(x.title)+'</b><p>'+esc(x.body)+'</p><small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.read_at?'':' <button type="button" class="btn gold" data-read-notice="'+x.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">در حال حاضر یادآوری جدیدی وجود ندارد.</div>')+'</section>';
+ $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=async()=>{const z=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",b.dataset.readNotice).eq("recipient_id",S.user.id);if(z.error){toast("ثبت وضعیت خوانده‌شدن انجام نشد");return}dashboard()});
+}
 async function getSignedUrlMap(paths,expiresIn=3600){const unique=[...new Set((paths||[]).filter(Boolean))];if(!unique.length)return new Map();const {data,error}=await db.storage.from("chat-attachments").createSignedUrls(unique,expiresIn);if(error)throw error;return new Map((data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]))}
 async function inventory(){
 const [r,c]=await Promise.all([
@@ -119,7 +129,57 @@ $("itemForm").onsubmit=async e=>{
  }catch(err){console.error(err);alert("ثبت وسیله انجام نشد: "+err.message)}
 };
 }
-async function loans(view){const t=view==="lending"?"lending_records":"received_loans",r=await db.from(t).select("*").eq("department_id",S.dept.id).order("created_at",{ascending:false});if(r.error)throw r.error;const html=r.data.map(x=>view==="lending"?'<article class="item"><h4>امانت به '+esc(x.borrower_name)+'</h4><p>تعداد: '+x.quantity+' • موعد: '+new Date(x.due_at).toLocaleDateString("fa-IR")+'</p><p>شناسه وسیله: '+esc(x.item_id)+'</p></article>':'<article class="item"><h4>'+esc(x.item_name)+'</h4><p>امانت‌دهنده: '+esc(x.lender_name)+'</p><p>تعداد: '+x.quantity+' • موعد: '+new Date(x.due_at).toLocaleDateString("fa-IR")+'</p></article>').join("");$("view").innerHTML=head(titles[view])+'<div class="panel"><p>نمایش سوابق ثبت‌شده. گردش خودکار موجودی و اعلان موعد در مرحله تکمیلی پیاده‌سازی می‌شود.</p></div>'+(html?'<div class="grid">'+html+'</div>':'<div class="empty">هنوز سابقه‌ای ثبت نشده است.</div>')}
+async function loans(view){
+ const lending=view==="lending", table=lending?"lending_records":"received_loans";
+ const [rows,items]=await Promise.all([
+  db.from(table).select(lending?"*,inventory_items(name,item_code)":"*").eq("department_id",S.dept.id).order("created_at",{ascending:false}),
+  lending?db.from("inventory_items").select("id,name,item_code,quantity_available").eq("department_id",S.dept.id).gt("quantity_available",0).order("name"):Promise.resolve({data:[],error:null})
+ ]);
+ if(rows.error||items.error)throw(rows.error||items.error);
+ const today=new Date(),defaultDue=new Date(today.getTime()+7*86400000).toISOString().slice(0,10);
+ const statusLabel=x=>x.returned_at||x.status==="returned"?"بازگشت‌شده":new Date(x.due_at)<new Date()?"دیرکرد":"در جریان";
+ const cards=rows.data.map(x=>{
+  const status=statusLabel(x),active=status!=="بازگشت‌شده";
+  const name=lending?(x.inventory_items?.name||"وسیله ثبت‌شده"):x.item_name;
+  const person=lending?x.borrower_name:x.lender_name,phone=lending?x.borrower_phone:x.lender_phone;
+  return '<article class="item"><div class="section-head"><h4>'+esc(name)+'</h4><span class="pill">'+status+'</span></div>'+
+   '<p>'+(lending?"امانت‌گیرنده: ":"امانت‌دهنده: ")+esc(person||"—")+'</p>'+
+   '<p>تعداد: '+Number(x.quantity||0)+' · موعد: '+new Date(x.due_at).toLocaleDateString("fa-IR")+'</p>'+
+   (phone?'<p>تلفن: '+esc(phone)+'</p>':"")+
+   (x.notes||x.borrower_note?'<p>'+esc(x.notes||x.borrower_note)+'</p>':"")+
+   (active?'<button type="button" class="btn gold" data-return-loan="'+x.id+'">ثبت بازگشت</button>':'<small>تاریخ بازگشت: '+new Date(x.returned_at||x.updated_at).toLocaleDateString("fa-IR")+'</small>')+
+   '</article>';
+ }).join("");
+ const itemOptions=items.data.map(x=>'<option value="'+x.id+'">'+esc(x.name)+(x.item_code?" · "+esc(x.item_code):"")+' (موجود: '+x.quantity_available+')</option>').join("");
+ const form=lending
+  ?'<form id="loanForm" class="form-grid"><div class="field full"><label>وسیله</label><select name="item_id" required><option value="">انتخاب وسیله</option>'+itemOptions+'</select></div><div class="field"><label>تعداد</label><input name="quantity" type="number" min="1" value="1" required></div><div class="field"><label>نام امانت‌گیرنده</label><input name="person" required maxlength="120"></div><div class="field"><label>شماره تماس</label><input name="phone" inputmode="tel" maxlength="30"></div><div class="field"><label>موعد بازگشت</label><input name="due_at" type="date" min="'+today.toISOString().slice(0,10)+'" value="'+defaultDue+'" required></div><div class="field full"><label>توضیحات</label><textarea name="note" rows="2" maxlength="1000"></textarea></div><div class="actions"><button class="btn">ثبت امانت و کسر از موجودی</button></div></form>'
+  :'<form id="loanForm" class="form-grid"><div class="field"><label>نام وسیله دریافتی</label><input name="item_name" required maxlength="160"></div><div class="field"><label>تعداد</label><input name="quantity" type="number" min="1" value="1" required></div><div class="field"><label>نام امانت‌دهنده</label><input name="person" required maxlength="120"></div><div class="field"><label>شماره تماس</label><input name="phone" inputmode="tel" maxlength="30"></div><div class="field"><label>موعد بازگرداندن</label><input name="due_at" type="date" min="'+today.toISOString().slice(0,10)+'" value="'+defaultDue+'" required></div><div class="field full"><label>توضیحات</label><textarea name="note" rows="2" maxlength="1000"></textarea></div><div class="actions"><button class="btn">ثبت امانت دریافتی</button></div></form>';
+ $("view").innerHTML=head(titles[view],'<span class="muted">'+esc(S.dept.name_fa)+'</span>')+
+  '<div class="panel"><h3>'+(lending?"ثبت امانت به دیگران":"ثبت امانت دریافتی از دیگران")+'</h3><p class="muted">'+(lending?"با ثبت امانت، موجودی قابل استفاده به‌صورت یکپارچه کاهش می‌یابد.":"امانت دریافتی ثبت می‌شود و موعد بازگرداندن آن یادآوری خواهد شد.")+'</p>'+form+'</div>'+
+  '<div class="section-head" style="margin-top:22px"><h3>سوابق '+(lending?"امانت‌دهی":"امانت‌گیری")+'</h3><span class="muted">'+rows.data.length+' مورد</span></div>'+
+  (cards?'<div class="grid">'+cards+'</div>':'<div class="empty">هنوز سابقه‌ای ثبت نشده است.</div>');
+ $("loanForm").onsubmit=async e=>{
+  e.preventDefault();const fd=new FormData(e.target),due=String(fd.get("due_at")||"");
+  if(!due||new Date(due+"T23:59:59")<=new Date()){toast("موعد بازگشت باید در آینده باشد");return}
+  const dueAt=new Date(due+"T12:00:00").toISOString(),quantity=Number(fd.get("quantity"));
+  if(!Number.isInteger(quantity)||quantity<1){toast("تعداد واردشده معتبر نیست");return}
+  const submit=e.submitter;submit.disabled=true;submit.textContent="در حال ثبت…";
+  try{
+   let result;
+   if(lending) result=await db.rpc("create_lending_record",{p_department_id:S.dept.id,p_item_id:fd.get("item_id"),p_quantity:quantity,p_borrower_name:String(fd.get("person")).trim(),p_borrower_phone:String(fd.get("phone")||"").trim()||null,p_borrower_note:String(fd.get("note")||"").trim()||null,p_due_at:dueAt});
+   else result=await db.from("received_loans").insert({department_id:S.dept.id,item_name:String(fd.get("item_name")).trim(),description:String(fd.get("note")||"").trim()||null,quantity,lender_name:String(fd.get("person")).trim(),lender_phone:String(fd.get("phone")||"").trim()||null,due_at:dueAt,created_by:S.user.id});
+   if(result.error)throw result.error;
+   toast(lending?"امانت ثبت شد و موجودی به‌روزرسانی شد":"امانت دریافتی ثبت شد");render(view);
+  }catch(err){console.error(err);alert("ثبت انجام نشد: "+err.message);submit.disabled=false;submit.textContent=lending?"ثبت امانت و کسر از موجودی":"ثبت امانت دریافتی"}
+ };
+ $("view").querySelectorAll("[data-return-loan]").forEach(b=>b.onclick=async()=>{
+  if(!confirm("بازگشت این امانت ثبت شود؟"))return;
+  b.disabled=true;b.textContent="در حال ثبت…";
+  const result=await db.rpc(lending?"return_lending_record":"return_received_loan",lending?{p_lending_id:b.dataset.returnLoan}:{p_received_loan_id:b.dataset.returnLoan});
+  if(result.error){alert("ثبت بازگشت انجام نشد: "+result.error.message);b.disabled=false;b.textContent="ثبت بازگشت";return}
+  toast(lending?"امانت بازگشت شد و موجودی افزایش یافت":"بازگشت امانت دریافتی ثبت شد");render(view);
+ });
+}
 async function chat(){
 if(!S.chatChannel)S.chatChannel=db.channel("mahdyar-chat-members").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.view==="chat")chat()}).subscribe();
 const r=await db.from("chat_messages").select("id,sender_display_name,sender_department_name,body,message_type,attachment_path,attachment_name,attachment_mime,created_at").is("deleted_at",null).order("created_at",{ascending:true}).limit(100);

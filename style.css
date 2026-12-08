@@ -381,3 +381,6 @@ input:focus,select:focus,textarea:focus,.login input:focus,.main input:focus,.ma
   .admin-view,.member-view,#adminView,#view{transform:none!important;filter:none!important}
   *{scroll-behavior:auto!important}
 }
+
+/* Keep every admin shortcut reachable on narrow phones; show Texts first. */
+@media(max-width:900px){#adminBottomNav{justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:thin!important}#adminBottomNav button{flex:0 0 auto!important;min-width:76px!important;padding-inline:8px!important}#adminBottomNav .phone-nav-label{white-space:nowrap!important;font-size:10px!important}}

@@ -205,3 +205,15 @@ input:focus,select:focus,textarea:focus{
 }
 @media(max-width:380px){.phone-bottom-nav{right:6px;left:6px;gap:0;padding:6px 3px}.phone-bottom-nav button{padding-inline:1px}.phone-nav-icon{font-size:18px}.phone-bottom-nav small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.phone-page-enter{animation:none!important}}
+
+/* Admin department panel launcher and media/document controls */
+.admin-panel-access{max-height:34vh;overflow:auto;padding-left:2px;scrollbar-width:thin}
+.admin-panel-access button{display:grid!important;grid-template-columns:30px 1fr auto;align-items:center;gap:8px;text-align:right!important;padding:10px 11px!important}
+.admin-panel-access button span{width:28px;height:28px;display:grid;place-items:center;border-radius:9px;background:#ffffff13;color:#e5c783}
+.admin-panel-access button b{font-size:11px;color:#fff}
+.admin-panel-access button small{font-size:9px;color:#c6d9cd}
+.chat-compose{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
+.chat-attach{display:inline-flex;align-items:center;justify-content:center;padding:9px 12px;border:1px solid #dce8df;border-radius:11px;background:#f3f8f3;color:#0b5b4b;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}
+.chat-attachment-name{display:block;color:#6b7d72;margin-top:5px}
+.chat-media{display:block;max-width:min(100%,360px);max-height:300px;object-fit:contain;border-radius:12px;margin:9px 0;background:#e8eee9}
+@media(max-width:680px){.chat-form{flex-direction:column}.chat-compose{width:100%}.chat-form .btn{width:100%}.admin-panel-access{max-height:31vh}}

@@ -415,3 +415,12 @@ body{background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--
   .main,.admin-main{padding-top:calc(22px + env(safe-area-inset-top))!important}
   .main>header,.admin-header{margin-top:3px}
 }
+
+
+/* v32: keep all member tabs readable on narrow mobile screens; allow horizontal scrolling */
+@media(max-width:900px){
+ #memberBottomNav.phone-bottom-nav{justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;scrollbar-width:none!important}
+ #memberBottomNav.phone-bottom-nav::-webkit-scrollbar{display:none!important}
+ #memberBottomNav.phone-bottom-nav button{flex:0 0 auto!important;min-width:76px!important;padding-inline:8px!important;font-size:11px!important}
+ #memberBottomNav .phone-nav-label{font-size:10px!important;white-space:nowrap!important}
+}

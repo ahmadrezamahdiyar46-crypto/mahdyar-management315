@@ -1,1 +1,20 @@
-{"name":"سامانه مدیریت گروه جهادی مهدیار","short_name":"مهدیار","description":"سامانه مدیریت واحدها و تجهیزات گروه جهادی مهدیار","lang":"fa","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color":"#f3f7f2","theme_color":"#073b32","icons":[{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]}
+{
+  "name": "سامانه مدیریت گروه جهادی مهدیار",
+  "short_name": "مهدیار",
+  "description": "سامانه مدیریت واحدها و تجهیزات گروه جهادی مهدیار",
+  "lang": "fa",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f2",
+  "theme_color": "#073b32",
+  "icons": [
+    {
+      "src": "./icon.svg?v=27",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

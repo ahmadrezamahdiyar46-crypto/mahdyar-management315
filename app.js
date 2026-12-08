@@ -132,7 +132,7 @@ function officialDocumentHtml(kind,title,subtitle,body,createdAt){
  const logo="https://ahmadrezamahdiyar46-crypto.github.io/mahdyar-management315/mahdyar-logo.svg?v=20";
  let formatted=body;
  if(isReport){
-  const lines=String(body).replace(/<br\s*\/?\s*>/gi,"\n").split("\n"),rows=[];let current="";
+  const lines=String(body).replace(/<\/p>\s*|<br\s*\/?\s*>/gi,"\n").split("\n"),rows=[];let current="";
   for(const line of lines){const t=line.replace(/<[^>]*>/g,"").trim();if(!t)continue;
    if(t.startsWith("دسته‌بندی:")){current=t.replace("دسته‌بندی:","").trim();rows.push('<tr class="group-row"><td colspan="6">'+esc(current)+'</td></tr>');}
    else if(t.startsWith("• ")){const parts=t.slice(2).split("|").map(x=>x.trim());const val=x=>esc((x||"").replace(/^[^:]+:\s*/,""));rows.push('<tr><td>'+val(parts[0])+'</td><td>'+esc(current||"—")+'</td><td>'+val(parts[1])+'</td><td>'+val(parts[2])+'</td><td>'+val(parts[3])+'</td><td>'+val(parts[4])+'</td></tr>');}

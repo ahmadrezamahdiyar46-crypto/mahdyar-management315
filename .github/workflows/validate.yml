@@ -23,7 +23,7 @@ jobs:
           const html = fs.readFileSync('index.html', 'utf8');
           const sw = fs.readFileSync('sw.js', 'utf8');
           for (const asset of ['style.css', 'app.js']) {
-            const match = html.match(new RegExp(asset + '\\\\?v=([^" ]+)'));
+            const match = html.match(new RegExp(asset.replace('.', '\\\\.') + '\\\\?v=([^" ]+)'));
             if (!match || !sw.includes(asset + '?v=' + match[1])) {
               throw new Error('Service worker cache version mismatch: ' + asset);
             }

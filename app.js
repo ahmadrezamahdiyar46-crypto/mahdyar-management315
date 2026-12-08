@@ -60,9 +60,10 @@ function updatePhoneNav(kind,active){buildPhoneNav(kind==="member"?"memberBottom
 $("memberBottomNav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b)renderAdmin(b.dataset.adminView)};
 function head(title,button){return '<div class="section-head"><h3>'+title+'</h3>'+(button||"")+'</div>'}
-async function render(view){S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management()}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}}
+async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management()}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}}
 async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});if(["inventory_items","lending_records","received_loans","reports"].includes(t))q=q.eq("department_id",S.dept.id);const r=await q;if(r.error)throw r.error;return r.count||0}
 async function dashboard(){const n=await Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count));$("view").innerHTML='<div class="hero"><h3>'+esc(window.MAHDYAR_DASHBOARD_WELCOME||("خوش آمدید، "+(S.profile.display_name||"عضو مهدیار")+" 🌿"))+'</h3><p>'+esc(window.MAHDYAR_DASHBOARD_SUBTITLE||"سامانه یکپارچه مدیریت و هماهنگی گروه جهادی مهدیار")+'</p><small>واحد فعال: '+esc(S.dept.name_fa)+'</small></div><div class="stats">'+["اقلام انبار","سوابق امانت‌دهی","سوابق امانت‌گیری","گزارش‌ها"].map((x,i)=>'<div class="stat"><small>'+x+'</small><b>'+n[i]+'</b></div>').join("")+'</div>'}
+async function getSignedUrlMap(paths,expiresIn=3600){const unique=[...new Set((paths||[]).filter(Boolean))];if(!unique.length)return new Map();const {data,error}=await db.storage.from("chat-attachments").createSignedUrls(unique,expiresIn);if(error)throw error;return new Map((data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]))}
 async function inventory(){
 const [r,c]=await Promise.all([
  db.from("inventory_items").select("id,name,item_code,quantity_total,quantity_available,condition,storage_location,category_id,image_path,inventory_categories(name)").eq("department_id",S.dept.id).order("created_at",{ascending:false}),
@@ -70,11 +71,8 @@ const [r,c]=await Promise.all([
 ]);
 if(r.error||c.error)throw(r.error||c.error);
 const options=c.data.map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join("");
-const items=await Promise.all((r.data||[]).map(async x=>{
- let imageUrl="";
- if(x.image_path){const signed=await db.storage.from("chat-attachments").createSignedUrl(x.image_path,3600);if(!signed.error)imageUrl=signed.data.signedUrl}
- return {...x,imageUrl};
-}));
+const imageUrls=await getSignedUrlMap((r.data||[]).map(x=>x.image_path));
+const items=(r.data||[]).map(x=>({...x,imageUrl:imageUrls.get(x.image_path)||""}));
 $("view").innerHTML=head("تجهیزات "+esc(S.dept.name_fa),'<button id="add" class="btn">+ ثبت وسیله</button>')+
 '<div id="formWrap" class="panel hidden"><form id="itemForm" class="form-grid">'+
 '<div class="field"><label>نام وسیله</label><input name="name" required></div>'+
@@ -123,11 +121,11 @@ $("itemForm").onsubmit=async e=>{
 }
 async function loans(view){const t=view==="lending"?"lending_records":"received_loans",r=await db.from(t).select("*").eq("department_id",S.dept.id).order("created_at",{ascending:false});if(r.error)throw r.error;const html=r.data.map(x=>view==="lending"?'<article class="item"><h4>امانت به '+esc(x.borrower_name)+'</h4><p>تعداد: '+x.quantity+' • موعد: '+new Date(x.due_at).toLocaleDateString("fa-IR")+'</p><p>شناسه وسیله: '+esc(x.item_id)+'</p></article>':'<article class="item"><h4>'+esc(x.item_name)+'</h4><p>امانت‌دهنده: '+esc(x.lender_name)+'</p><p>تعداد: '+x.quantity+' • موعد: '+new Date(x.due_at).toLocaleDateString("fa-IR")+'</p></article>').join("");$("view").innerHTML=head(titles[view])+'<div class="panel"><p>نمایش سوابق ثبت‌شده. گردش خودکار موجودی و اعلان موعد در مرحله تکمیلی پیاده‌سازی می‌شود.</p></div>'+(html?'<div class="grid">'+html+'</div>':'<div class="empty">هنوز سابقه‌ای ثبت نشده است.</div>')}
 async function chat(){
-if(S.chatChannel)db.removeChannel(S.chatChannel);
-S.chatChannel=db.channel("mahdyar-chat-members").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.view==="chat")chat()}).subscribe();
+if(!S.chatChannel)S.chatChannel=db.channel("mahdyar-chat-members").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.view==="chat")chat()}).subscribe();
 const r=await db.from("chat_messages").select("id,sender_display_name,sender_department_name,body,message_type,attachment_path,attachment_name,attachment_mime,created_at").is("deleted_at",null).order("created_at",{ascending:true}).limit(100);
 if(r.error)throw r.error;
-const messages=await Promise.all(r.data.map(async x=>{let url="";if(x.attachment_path){const z=await db.storage.from("chat-attachments").createSignedUrl(x.attachment_path,3600);if(!z.error)url=z.data.signedUrl}return {...x,attachment_url:url}}));
+const chatUrls=await getSignedUrlMap(r.data.map(x=>x.attachment_path));
+const messages=r.data.map(x=>({...x,attachment_url:chatUrls.get(x.attachment_path)||""}));
 $("view").innerHTML=head("گفت‌وگوی عمومی اعضا")+'<div class="panel"><div class="chat-list">'+
 (messages.map(x=>'<div class="bubble"><b>'+esc(x.sender_display_name)+' · '+esc(x.sender_department_name||"مجموعه")+'</b>'+
 (x.body?'<p>'+esc(x.body)+'</p>':"")+
@@ -252,7 +250,7 @@ const adminLabels={overview:"نمای کلی",sessions:"نشست‌وبرخاس�
 $("adminMenuNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b)renderAdmin(b.dataset.adminView)};
 $("adminMenu").onclick=()=>$("adminSidebar").classList.toggle("open");
 async function renderAdmin(v){
-if(S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null;}S.adminView=v;$("adminTitle").textContent=adminLabels[v]||adminLabels.overview;updatePhoneNav("admin",v);$("adminView").classList.remove("phone-page-enter");void $("adminView").offsetWidth;$("adminView").classList.add("phone-page-enter");
+if(v!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null;}S.adminView=v;$("adminTitle").textContent=adminLabels[v]||adminLabels.overview;updatePhoneNav("admin",v);$("adminView").classList.remove("phone-page-enter");void $("adminView").offsetWidth;$("adminView").classList.add("phone-page-enter");
 document.querySelectorAll("#adminMenuNav button").forEach(b=>b.classList.toggle("active",b.dataset.adminView===v));
 $("adminSidebar").classList.remove("open");$("adminView").innerHTML='<div class="empty">در حال بارگذاری…</div>';
 try{
@@ -454,9 +452,10 @@ $("adminView").querySelectorAll("[data-admin-save-letter]").forEach(b=>b.onclick
 $("adminView").querySelectorAll("[data-admin-share-letter]").forEach(b=>b.onclick=async()=>{const record=r.data.find(x=>x.id===b.dataset.adminShareLetter);if(!record)return;await sendDocumentToChat(record,"letter");renderAdmin("letters")});
 }
 if(v==="chat"){
-S.chatChannel=db.channel("mahdyar-chat-admin").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.adminView==="chat")renderAdmin("chat")}).subscribe();
+if(!S.chatChannel)S.chatChannel=db.channel("mahdyar-chat-admin").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.adminView==="chat")renderAdmin("chat")}).subscribe();
 const r=await db.from("chat_messages").select("id,sender_display_name,sender_department_name,body,message_type,attachment_path,attachment_name,attachment_mime,created_at,deleted_at").order("created_at",{ascending:true}).limit(150);if(r.error)throw r.error;
-const adminRows=await Promise.all(r.data.map(async x=>{let url="";if(x.attachment_path){const q=await db.storage.from("chat-attachments").createSignedUrl(x.attachment_path,3600);if(!q.error)url=q.data.signedUrl}return {...x,attachment_url:url}}));
+const adminUrls=await getSignedUrlMap(r.data.map(x=>x.attachment_path));
+const adminRows=r.data.map(x=>({...x,attachment_url:adminUrls.get(x.attachment_path)||""}));
 $("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">گفت‌وگوی مدیریت</h3><p class="muted">مدیر هم مانند اعضا می‌تواند پیام متنی، عکس و فیلم ارسال کند. امکان نظارت و حذف پیام‌های نامناسب نیز حفظ شده است.</p><div class="chat-list">'+(adminRows.map(x=>'<div class="bubble"><b>'+esc(x.sender_display_name)+' · '+esc(x.sender_department_name||"عمومی")+'</b>'+(x.body?'<p>'+esc(x.body)+'</p>':"")+(x.attachment_url?(String(x.attachment_mime||"").startsWith("video/")?'<video class="chat-media" controls playsinline src="'+esc(x.attachment_url)+'"></video>':'<a href="'+esc(x.attachment_url)+'" target="_blank" rel="noopener"><img class="chat-media" src="'+esc(x.attachment_url)+'" alt="'+esc(x.attachment_name||"پیوست")+'"></a>'):"")+(x.attachment_name?'<small class="chat-attachment-name">'+esc(x.attachment_name)+'</small>':"")+'<small>'+new Date(x.created_at).toLocaleString("fa-IR")+'</small>'+(x.deleted_at?'<small>حذف‌شده</small>':'<button class="danger" data-del="'+x.id+'">حذف برای همه</button>')+'</div>').join("")||'<div class="empty">هنوز پیامی ثبت نشده است.</div>')+'</div><form id="adminChatForm" class="chat-form"><div class="chat-compose"><input name="body" maxlength="3000" placeholder="پیام خود را به اعضا بنویسید…"><label class="chat-attach" for="adminChatAttachment">＋ عکس یا فیلم</label><input id="adminChatAttachment" type="file" accept="image/*,video/*" hidden><span id="adminChatFileName" class="muted"></span></div><button class="btn">ارسال پیام مدیریت</button></form></div>';
 $("adminChatAttachment").onchange=()=>{$("adminChatFileName").textContent=$("adminChatAttachment").files[0]?.name||""};
 $("adminChatForm").onsubmit=async e=>{

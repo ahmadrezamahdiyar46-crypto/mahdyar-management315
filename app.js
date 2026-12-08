@@ -127,21 +127,62 @@ async function sendDocumentToChat(record,kind){
  const z=await db.from("chat_messages").insert({department_id:null,sender_id:S.user.id,sender_display_name:S.profile.display_name||S.user.email,sender_department_name:sourceDept?.name_fa||"مدیریت",message_type:isLetter?"letter":"report",body});
  if(z.error)throw z.error;toast("به چت منتقل شد");
 }
+function officialDocumentHtml(kind,title,subtitle,body,createdAt){
+ const label=kind==="letter"?"نامه رسمی":"گزارش رسمی";
+ return '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title)+'</title><style>body{font-family:Tahoma,Arial,sans-serif;color:#202b27;margin:0;padding:28px;direction:rtl;line-height:2}.sheet{max-width:900px;margin:auto;border:1px solid #d6c9a7;padding:34px;border-radius:10px}.head{text-align:center;border-bottom:3px double #b89a5d;padding-bottom:18px;margin-bottom:22px}.head h1{font-size:21px;margin:0;color:#125747}.head p{margin:5px 0;color:#826a3b;font-size:12px}.meta{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ddd;padding:12px 0;margin-bottom:18px;font-size:13px}.content{white-space:pre-wrap;line-height:2.2;font-size:14px;min-height:180px}.sign{display:flex;justify-content:space-between;margin-top:55px;font-size:13px}.foot{border-top:1px solid #ddd;margin-top:28px;padding-top:10px;text-align:center;color:#777;font-size:10px}@media print{body{padding:0}.sheet{border:0;border-radius:0;max-width:none;padding:15mm}@page{size:A4;margin:12mm}}</style></head><body><main class="sheet"><header class="head"><h1>گروه جهادی مهدیار</h1><p>'+label+' · '+esc(subtitle||"")+'</p></header><div class="meta"><span>عنوان: '+esc(title)+'</span><span>تاریخ: '+esc(createdAt||new Date().toLocaleDateString("fa-IR"))+'</span></div><section class="content">'+body+'</section><div class="sign"><span>تنظیم‌کننده: '+esc(S.profile?.display_name||"واحد مربوطه")+'</span><span>امضا و تأیید مسئول واحد</span></div><footer class="foot">سامانه مدیریت گروه جهادی مهدیار</footer></main></body></html>';
+}
+function exportOfficialDocument(record,kind,mode){
+ const title=kind==="letter"?record.subject:record.title,subtitle=kind==="letter"?"گیرنده: "+(record.recipient||"—"):"واحد: "+(S.dept?.name_fa||"—");
+ const body=esc(record.content||"").replace(/\n/g,"<br>"),html=officialDocumentHtml(kind,title,subtitle,body,new Date(record.created_at||Date.now()).toLocaleDateString("fa-IR"));
+ if(mode==="print"){const w=window.open("","_blank");if(!w){alert("مرورگر اجازه باز کردن صفحه چاپ را نداد. اجازه پنجره جدید را فعال کن.");return}w.document.open();w.document.write(html);w.document.close();w.onload=()=>{w.focus();w.print()};return}
+ const blob=new Blob([html],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=(kind==="letter"?"نامه-":"گزارش-")+String(title||"مهدیار").replace(/[^\u0600-\u06FF\w-]+/g,"-")+".html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+}
 async function docs(view){
-const t=view==="letters"?"letters":"reports",r=await db.from(t).select("*").eq("department_id",S.dept.id).order("created_at",{ascending:false});
-if(r.error)throw r.error;const letter=view==="letters";
-const cards=r.data.map(x=>'<article class="item"><h4>'+esc(letter?x.subject:x.title)+'</h4>'+
-(letter?'<p>گیرنده: '+esc(x.recipient||"—")+'</p>':"")+
-'<p>'+esc((x.content||"").slice(0,180))+'</p><small>'+new Date(x.created_at).toLocaleDateString("fa-IR")+'</small>'+
-'<div class="actions"><button type="button" class="btn gold" data-share-doc="'+x.id+'" data-share-type="'+(letter?"letter":"report")+'">انتقال به چت</button></div></article>').join("");
-$("view").innerHTML=head(titles[view],'<button id="addDoc" class="btn">+ ثبت مورد</button>')+
-'<div id="docWrap" class="panel hidden"><form id="docForm" class="form-grid"><div class="field"><label>عنوان / موضوع</label><input name="title" required></div>'+
-(letter?'<div class="field"><label>گیرنده</label><input name="recipient"></div>':"")+
-'<div class="field full"><label>متن</label><textarea name="content" required></textarea></div><div class="actions"><button class="btn">ذخیره</button></div></form></div>'+
-(cards||'<div class="empty">'+esc(letter?(window.MAHDYAR_EMPTY_LETTERS||"هنوز نامه‌ای ثبت نشده است."):"هنوز گزارشی ثبت نشده است.")+'</div>');
-$("addDoc").onclick=()=>$("docWrap").classList.toggle("hidden");
-$("docForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),data=letter?{department_id:S.dept.id,subject:f.get("title"),recipient:f.get("recipient")||null,content:f.get("content"),created_by:S.user.id}:{department_id:S.dept.id,title:f.get("title"),content:f.get("content"),created_by:S.user.id};const x=await db.from(t).insert(data);if(x.error)throw x.error;toast("ثبت شد");render(view)};
-$("view").querySelectorAll("[data-share-doc]").forEach(b=>b.onclick=async()=>{const record=r.data.find(x=>x.id===b.dataset.shareDoc);if(!record)return;await sendDocumentToChat(record,b.dataset.shareType);render("chat")});
+ const letter=view==="letters";
+ if(letter){
+  const r=await db.from("letters").select("*").eq("department_id",S.dept.id).order("created_at",{ascending:false});if(r.error)throw r.error;
+  const cards=r.data.map(x=>'<article class="item"><h4>'+esc(x.subject)+'</h4><p>گیرنده: '+esc(x.recipient||"—")+'</p><p>'+esc((x.content||"").slice(0,180))+'</p><small>'+new Date(x.created_at).toLocaleDateString("fa-IR")+'</small><div class="doc-actions"><button type="button" class="btn gold" data-print-doc="'+x.id+'">چاپ نامه</button><button type="button" class="btn gold" data-save-doc="'+x.id+'">ذخیره در گوشی</button><button type="button" class="btn" data-share-doc="'+x.id+'">انتقال به چت</button></div></article>').join("");
+  $("view").innerHTML=head("نامه‌های رسمی "+esc(S.dept.name_fa),'<button id="addDoc" class="btn">+ نوشتن نامه</button>')+'<div class="panel"><p>نامه‌ها با سربرگ مهدیار و محل امضا قابل چاپ یا ذخیره روی گوشی هستند.</p></div><div id="docWrap" class="panel hidden"><form id="docForm" class="form-grid"><div class="field"><label>شماره نامه (اختیاری)</label><input name="number"></div><div class="field"><label>موضوع نامه</label><input name="title" required></div><div class="field"><label>گیرنده</label><input name="recipient" required></div><div class="field full"><label>متن نامه</label><textarea name="content" required></textarea></div><div class="actions"><button class="btn">ذخیره نامه</button></div></form></div>'+(cards||'<div class="empty">هنوز نامه‌ای ثبت نشده است.</div>');
+  $("addDoc").onclick=()=>$("docWrap").classList.toggle("hidden");
+  $("docForm").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),content=(f.get("number")?"شماره نامه: "+f.get("number")+"\n":"")+f.get("content"),z=await db.from("letters").insert({department_id:S.dept.id,subject:f.get("title"),recipient:f.get("recipient")||null,content,created_by:S.user.id});if(z.error)throw z.error;toast("نامه ذخیره شد");render("letters")};
+  $("view").querySelectorAll("[data-print-doc]").forEach(b=>b.onclick=()=>{const x=r.data.find(x=>x.id===b.dataset.printDoc);if(x)exportOfficialDocument(x,"letter","print")});
+  $("view").querySelectorAll("[data-save-doc]").forEach(b=>b.onclick=()=>{const x=r.data.find(x=>x.id===b.dataset.saveDoc);if(x)exportOfficialDocument(x,"letter","save")});
+  $("view").querySelectorAll("[data-share-doc]").forEach(b=>b.onclick=async()=>{const x=r.data.find(x=>x.id===b.dataset.shareDoc);if(x){await sendDocumentToChat(x,"letter");render("chat")}});
+  return;
+ }
+ const [items,cats,reports]=await Promise.all([
+  db.from("inventory_items").select("id,name,item_code,quantity_total,quantity_available,condition,storage_location,category_id,inventory_categories(name)").eq("department_id",S.dept.id).order("created_at",{ascending:true}),
+  db.from("inventory_categories").select("id,name").eq("department_id",S.dept.id).order("name"),
+  db.from("reports").select("*").eq("department_id",S.dept.id).order("created_at",{ascending:false}).limit(100)
+ ]);
+ if(items.error||cats.error||reports.error)throw(items.error||cats.error||reports.error);
+ const now=new Date(),defaultMonth=now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0");
+ const cards=reports.data.map(x=>'<article class="item"><h4>'+esc(x.title)+'</h4><p>'+esc((x.content||"").split("\n").slice(0,3).join(" · "))+'</p><small>ثبت در '+new Date(x.created_at).toLocaleDateString("fa-IR")+'</small><div class="doc-actions"><button type="button" class="btn gold" data-print-report="'+x.id+'">چاپ گزارش</button><button type="button" class="btn gold" data-save-report="'+x.id+'">ذخیره در گوشی</button><button type="button" class="btn" data-share-report="'+x.id+'">انتقال به چت</button></div></article>').join("");
+ $("view").innerHTML=head("گزارش انبار "+esc(S.dept.name_fa))+'<section class="panel report-generator"><h3>تهیه گزارش ماهانه انبار</h3><p class="muted">فهرست وسایل ثبت‌شده در انبار همین واحد به‌صورت خودکار خوانده می‌شود و گزارش موجودی آماده می‌گردد.</p><div class="report-controls"><label>ماه گزارش <input id="reportMonth" type="month" value="'+defaultMonth+'"></label><button id="generateReport" class="btn">تهیه گزارش از موجودی انبار</button></div><small class="muted">گزارش از وضعیت موجودی در زمان تهیه ساخته می‌شود؛ برای ماه‌های گذشته فقط گزارش‌هایی که قبلاً ذخیره شده‌اند در دسترس‌اند.</small></section><section class="panel"><h3>پیش‌نمایش گزارش</h3><div id="reportPreview" class="empty">برای ساخت گزارش، دکمه تهیه گزارش را بزن.</div><div id="reportActions" class="doc-actions hidden"><button id="printNewReport" class="btn gold">چاپ گزارش</button><button id="saveNewReport" class="btn gold">ذخیره در گوشی</button><button id="storeNewReport" class="btn">ثبت در سوابق</button></div></section><h3 class="admin-section-title" style="margin-top:22px">سوابق گزارش‌های ماهانه</h3>'+(cards||'<div class="empty">هنوز گزارشی ذخیره نشده است.</div>');
+ let generated=null;
+ const makeReport=()=>{
+  const month=$("reportMonth").value;if(!month){toast("ماه گزارش را انتخاب کن");return null}
+  const [year,mon]=month.split("-"),monthLabel=new Date(Number(year),Number(mon)-1,1).toLocaleDateString("fa-IR",{year:"numeric",month:"long"});
+  const grouped=cats.data.map(cat=>({cat,rows:items.data.filter(x=>x.category_id===cat.id)})),unc=items.data.filter(x=>!x.category_id||!cats.data.some(c=>c.id===x.category_id));
+  if(unc.length)grouped.push({cat:{name:"بدون دسته‌بندی"},rows:unc});
+  const total=items.data.reduce((n,x)=>n+Number(x.quantity_total||0),0),available=items.data.reduce((n,x)=>n+Number(x.quantity_available||0),0);
+  const lines=["گروه جهادی مهدیار","گزارش ماهانه موجودی انبار","واحد: "+S.dept.name_fa,"ماه گزارش: "+monthLabel,"تاریخ تهیه: "+new Date().toLocaleDateString("fa-IR"),"تعداد انواع وسیله: "+items.data.length,"مجموع تعداد ثبت‌شده: "+total,"موجودی فعلی: "+available,"","ریز اقلام:"];
+  grouped.forEach(g=>{lines.push("دسته‌بندی: "+g.cat.name);g.rows.forEach(x=>lines.push("• "+x.name+" | کد: "+(x.item_code||"—")+" | تعداد کل: "+x.quantity_total+" | موجود: "+x.quantity_available+" | وضعیت: "+(x.condition||"—")+" | محل: "+(x.storage_location||"—")))});
+  if(!items.data.length)lines.push("در این انبار هنوز وسیله‌ای ثبت نشده است.");
+  return {department_id:S.dept.id,title:"گزارش ماهانه انبار - "+monthLabel,content:lines.join("\n"),created_by:S.user.id,created_at:new Date().toISOString()};
+ };
+ $("generateReport").onclick=()=>{
+  const r=makeReport();if(!r)return;generated=r;$("reportPreview").classList.remove("empty");
+  $("reportPreview").innerHTML='<div class="report-paper"><h3>گروه جهادی مهدیار</h3><h4>'+esc(r.title)+'</h4><p>واحد: '+esc(S.dept.name_fa)+' · تاریخ تهیه: '+new Date(r.created_at).toLocaleDateString("fa-IR")+'</p><div class="table-wrap"><table><thead><tr><th>وسیله</th><th>دسته‌بندی</th><th>کد</th><th>تعداد کل</th><th>موجود</th><th>وضعیت</th></tr></thead><tbody>'+items.data.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.inventory_categories?.name||"بدون دسته")+'</td><td>'+esc(x.item_code||"—")+'</td><td>'+x.quantity_total+'</td><td>'+x.quantity_available+'</td><td>'+esc(x.condition||"—")+'</td></tr>').join("")+'</tbody></table></div><p><b>مجموع تعداد:</b> '+items.data.reduce((n,x)=>n+Number(x.quantity_total||0),0)+' · <b>موجود فعلی:</b> '+items.data.reduce((n,x)=>n+Number(x.quantity_available||0),0)+'</p></div>';
+  $("reportActions").classList.remove("hidden");
+ };
+ const reportHtml=()=>{const body=generated.content.split("\n").map(x=>'<p>'+esc(x)+'</p>').join("");return officialDocumentHtml("report",generated.title,"واحد: "+S.dept.name_fa,body,new Date().toLocaleDateString("fa-IR"))};
+ $("printNewReport").onclick=()=>{if(!generated)return;const w=window.open("","_blank");if(!w){alert("اجازه باز کردن صفحه چاپ را بده.");return}w.document.write(reportHtml());w.document.close();w.onload=()=>{w.focus();w.print()}};
+ $("saveNewReport").onclick=()=>{if(!generated)return;const blob=new Blob([reportHtml()],{type:"text/html;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="گزارش-انبار-"+$("reportMonth").value+".html";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)};
+ $("storeNewReport").onclick=async()=>{if(!generated){toast("اول گزارش را تهیه کن");return}const z=await db.from("reports").insert(generated);if(z.error){alert("ذخیره در سوابق انجام نشد: "+z.error.message);return}toast("گزارش در سوابق ذخیره شد");render("reports")};
+ $("view").querySelectorAll("[data-print-report]").forEach(b=>b.onclick=()=>{const x=reports.data.find(x=>x.id===b.dataset.printReport);if(x)exportOfficialDocument(x,"report","print")});
+ $("view").querySelectorAll("[data-save-report]").forEach(b=>b.onclick=()=>{const x=reports.data.find(x=>x.id===b.dataset.saveReport);if(x)exportOfficialDocument(x,"report","save")});
+ $("view").querySelectorAll("[data-share-report]").forEach(b=>b.onclick=async()=>{const x=reports.data.find(x=>x.id===b.dataset.shareReport);if(x){await sendDocumentToChat(x,"report");render("chat")}});
 }
 async function management(){const r=await db.from("departments").select("id,name_fa,code,is_active").order("sort_order");if(r.error)throw r.error;$("view").innerHTML=head("مدیریت واحدها")+'<div class="panel"><p>مدیر کل به همه واحدها دسترسی دارد. مدیریت کاربران، نقش‌ها و تنظیمات ظاهری در مرحله بعد اضافه می‌شود.</p><div class="grid">'+r.data.map(x=>'<article class="item"><h4>'+esc(x.name_fa)+'</h4><p>'+esc(x.code)+'</p><span class="pill">'+(x.is_active?"فعال":"غیرفعال")+'</span></article>').join("")+'</div></div>'}
 
@@ -156,16 +197,24 @@ document.querySelectorAll("#adminMenuNav button").forEach(b=>b.classList.toggle(
 $("adminSidebar").classList.remove("open");$("adminView").innerHTML='<div class="empty">در حال بارگذاری…</div>';
 try{
 if(v==="overview"){
-const [sessions,departments,messages,letters,items]=await Promise.all([
+const [sessions,departments,messages,letters,items,categories]=await Promise.all([
  db.from("app_sessions").select("id",{count:"exact",head:true}),
- db.from("departments").select("id",{count:"exact",head:true}),
+ db.from("departments").select("id,name_fa,code,is_active").order("sort_order"),
  db.from("chat_messages").select("id",{count:"exact",head:true}).is("deleted_at",null),
  db.from("letters").select("id",{count:"exact",head:true}),
- db.from("inventory_items").select("id,quantity_total")
+ db.from("inventory_items").select("id,department_id,category_id,name,quantity_total,quantity_available"),
+ db.from("inventory_categories").select("id,department_id,name")
 ]);
-if(sessions.error||departments.error||messages.error||letters.error||items.error)throw(sessions.error||departments.error||messages.error||letters.error||items.error);
-const values=[sessions.count||0,departments.count||0,messages.count||0,letters.count||0],totalItems=(items.data||[]).reduce((a,x)=>a+Number(x.quantity_total||0),0);
-$("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>مدیریت یکپارچه شش واحد مجموعه</p></div><div class="admin-kpis">'+["نشست‌ها","واحدها","پیام‌ها","نامه‌ها","مجموع تعداد اقلام انبار"].map((x,i)=>'<div class="admin-kpi"><small>'+x+'</small><b>'+(i===4?totalItems:values[i])+'</b></div>').join("")+'</div>';
+if(sessions.error||departments.error||messages.error||letters.error||items.error||categories.error)throw(sessions.error||departments.error||messages.error||letters.error||items.error||categories.error);
+const totalItems=items.data.reduce((n,x)=>n+Number(x.quantity_total||0),0),totalAvailable=items.data.reduce((n,x)=>n+Number(x.quantity_available||0),0),categoryRows=[];
+for(const dep of departments.data){
+ const depItems=items.data.filter(x=>x.department_id===dep.id),cats=categories.data.filter(x=>x.department_id===dep.id||x.department_id===null),seen=new Set();
+ for(const cat of cats){if(seen.has(cat.id))continue;seen.add(cat.id);const rows=depItems.filter(x=>x.category_id===cat.id);categoryRows.push({department:dep.name_fa,category:cat.name,records:rows.length,total:rows.reduce((n,x)=>n+Number(x.quantity_total||0),0),available:rows.reduce((n,x)=>n+Number(x.quantity_available||0),0)})}
+ const unc=depItems.filter(x=>!x.category_id||!cats.some(c=>c.id===x.category_id));
+ if(unc.length)categoryRows.push({department:dep.name_fa,category:"بدون دسته‌بندی",records:unc.length,total:unc.reduce((n,x)=>n+Number(x.quantity_total||0),0),available:unc.reduce((n,x)=>n+Number(x.quantity_available||0),0)});
+ if(!cats.length&&!unc.length)categoryRows.push({department:dep.name_fa,category:"هنوز دسته‌ای ثبت نشده",records:0,total:0,available:0});
+}
+$("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیار</h3><p>نمای کلی و آمار تجهیزات همه واحدها؛ این بخش فقط برای مشاهده و نظارت است.</p></div><div class="admin-kpis">'+[["نشست‌ها",sessions.count||0],["واحدها",departments.data.length],["پیام‌ها",messages.count||0],["نامه‌ها",letters.count||0],["مجموع تعداد تجهیزات",totalItems],["تعداد موجود",totalAvailable]].map(x=>'<div class="admin-kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b></div>').join("")+'</div><section class="panel admin-inventory-summary"><div class="section-head"><h3>دسته‌بندی‌ها و موجودی هر واحد</h3><span class="pill">فقط مشاهده</span></div><p class="muted">تعداد ثبت‌های وسیله و جمع تعداد موجودی هر دسته در واحدها؛ مدیریت کل امکان ثبت، ویرایش یا امانت‌دادن وسیله از این صفحه را ندارد.</p><div class="table-wrap"><table><thead><tr><th>واحد</th><th>دسته‌بندی</th><th>تعداد ثبت وسیله</th><th>مجموع تعداد</th><th>موجود فعلی</th></tr></thead><tbody>'+categoryRows.map(x=>'<tr><td>'+esc(x.department)+'</td><td>'+esc(x.category)+'</td><td>'+x.records+'</td><td>'+x.total+'</td><td>'+x.available+'</td></tr>').join("")+'</tbody></table></div></section>';
 }
 if(v==="sessions"){
 const [r,u]=await Promise.all([db.from("app_sessions").select("user_id,signed_in_at,signed_out_at,last_seen_at,user_agent,profiles(display_name)").order("signed_in_at",{ascending:false}).limit(150),db.from("profiles").select("id,display_name,role,is_active,session_revoked_at").order("display_name")]);if(r.error||u.error)throw(r.error||u.error);
@@ -338,8 +387,10 @@ form.onsubmit=async e=>{
 if(v==="letters"){
 const r=await db.from("letters").select("id,department_id,subject,recipient,content,created_at").order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;
 const d=await db.from("departments").select("id,name_fa").eq("is_active",true).order("sort_order");if(d.error)throw d.error;
-$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">ارسال نامه به واحدها</h3><form id="adminLetterForm" class="form-grid"><div class="field"><label>موضوع نامه</label><input name="subject" required></div><div class="field"><label>گیرنده</label><select name="target"><option value="all">تمام واحدها</option>'+d.data.map(x=>'<option value="'+x.id+'">'+esc(x.name_fa)+'</option>').join("")+'</select></div><div class="field full"><label>متن نامه</label><textarea name="content" required></textarea></div><div class="actions"><button class="btn">ارسال نامه</button></div></form></div><h3 class="admin-section-title" style="margin-top:22px">سوابق نامه‌ها</h3><div class="grid">'+r.data.map(x=>'<article class="item"><h4>'+esc(x.subject)+'</h4><p>'+esc(x.recipient||"")+'</p><p>'+esc((x.content||"").slice(0,160))+'</p><button type="button" class="btn gold" data-admin-share-letter="'+x.id+'">انتقال به چت</button></article>').join("")+'</div>';
+$("adminView").innerHTML='<div class="panel"><h3 class="admin-section-title">ارسال نامه به واحدها</h3><form id="adminLetterForm" class="form-grid"><div class="field"><label>موضوع نامه</label><input name="subject" required></div><div class="field"><label>گیرنده</label><select name="target"><option value="all">تمام واحدها</option>'+d.data.map(x=>'<option value="'+x.id+'">'+esc(x.name_fa)+'</option>').join("")+'</select></div><div class="field full"><label>متن نامه</label><textarea name="content" required></textarea></div><div class="actions"><button class="btn">ارسال نامه</button></div></form></div><h3 class="admin-section-title" style="margin-top:22px">سوابق نامه‌ها</h3><div class="grid">'+r.data.map(x=>'<article class="item"><h4>'+esc(x.subject)+'</h4><p>'+esc(x.recipient||"")+'</p><p>'+esc((x.content||"").slice(0,160))+'</p><button type="button" class="btn gold" data-admin-print-letter="'+x.id+'">چاپ نامه</button><button type="button" class="btn gold" data-admin-save-letter="'+x.id+'">ذخیره در گوشی</button><button type="button" class="btn gold" data-admin-share-letter="'+x.id+'">انتقال به چت</button></article>').join("")+'</div>';
 $("adminLetterForm").onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target),targets=fd.get("target")==="all"?d.data:d.data.filter(x=>x.id===fd.get("target"));const payload=targets.map(x=>({department_id:x.id,subject:fd.get("subject"),recipient:x.name_fa,content:fd.get("content"),created_by:S.user.id}));const z=await db.from("letters").insert(payload);if(z.error)throw z.error;toast("نامه ارسال شد");renderAdmin("letters")};
+$("adminView").querySelectorAll("[data-admin-print-letter]").forEach(b=>b.onclick=()=>{const x=r.data.find(x=>x.id===b.dataset.adminPrintLetter);if(x)exportOfficialDocument(x,"letter","print")});
+$("adminView").querySelectorAll("[data-admin-save-letter]").forEach(b=>b.onclick=()=>{const x=r.data.find(x=>x.id===b.dataset.adminSaveLetter);if(x)exportOfficialDocument(x,"letter","save")});
 $("adminView").querySelectorAll("[data-admin-share-letter]").forEach(b=>b.onclick=async()=>{const record=r.data.find(x=>x.id===b.dataset.adminShareLetter);if(!record)return;await sendDocumentToChat(record,"letter");renderAdmin("letters")});
 }
 if(v==="chat"){

@@ -277,3 +277,6 @@ input:focus,select:focus,textarea:focus{
  .cover-preview{min-height:160px}
  .text-group-heading,.appearance-section-title{align-items:flex-start;flex-direction:column}
 }
+
+/* Apply the saved cover image to the welcome screen */
+.welcome-screen{background-image:linear-gradient(115deg,rgba(3,27,23,.88),rgba(4,45,37,.68)),var(--welcome-cover-image,none)!important;background-position:center;background-size:cover;background-repeat:no-repeat}

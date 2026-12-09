@@ -547,3 +547,12 @@ body{background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--
     opacity:1!important;visibility:visible!important;
   }
 }
+
+/* Letter form v26: explicit single-column field order and readable labels */
+.letter-compose .letter-fields{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:18px!important}
+.letter-compose .letter-fields>.field{display:flex!important;flex-direction:column!important;grid-column:1/-1!important;width:100%!important;min-width:0!important;gap:9px!important}
+.letter-compose .letter-fields>.field>label{display:block!important;width:100%!important;text-align:right!important;font-size:15px!important;font-weight:800!important;color:var(--theme-primary,#315b4a)!important;line-height:1.9!important}
+.letter-compose .letter-fields input,.letter-compose .letter-fields textarea{display:block!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;text-align:right!important;direction:rtl!important}
+.letter-compose .letter-fields .jalali-date-input{direction:ltr!important;text-align:right!important}
+.letter-compose .letter-fields .letter-body-input{min-height:170px!important}
+.letter-compose .letter-fields .letter-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important}

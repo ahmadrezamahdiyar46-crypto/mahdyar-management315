@@ -421,7 +421,7 @@ function jalaliToGregorian(value){
  if(jy<1300||jy>1600||jm<1||jm>12||jd<1||jd>31)return null;
  const fmt=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
  const start=Date.UTC(jy+621,0,1,12);
- for(let offset=0;offset<370;offset++){
+ for(let offset=0;offset<450;offset++){
   const d=new Date(start+offset*86400000),parts=fmt.formatToParts(d),v={};
   for(const p of parts)if(p.type==="year"||p.type==="month"||p.type==="day")v[p.type]=Number(p.value);
   if(v.year===jy&&v.month===jm&&v.day===jd)return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");

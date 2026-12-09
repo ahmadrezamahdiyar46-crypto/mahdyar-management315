@@ -560,3 +560,5 @@ body{background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--
 
 /* Letter form headings: retain the original readable label color; do not inherit near-black theme text. */
 .letter-compose .letter-fields>.field>label{color:#40584c!important}
+
+.letter-form-heading{display:flex;flex-direction:column;gap:6px;margin:0 0 20px;padding:0 0 15px;border-bottom:1px solid #e8e1cf}.letter-form-heading strong{font-size:18px;font-weight:900;color:#315b4a}.letter-form-heading small{font-size:12px;color:#68776f}.letter-compose .letter-fields>.field{padding:2px 0}.letter-compose .letter-fields>.field>label{font-size:15px!important;line-height:2!important}.letter-compose .letter-fields>.field input,.letter-compose .letter-fields>.field textarea{min-height:60px!important}.letter-compose .letter-fields .letter-body-input{min-height:180px!important}

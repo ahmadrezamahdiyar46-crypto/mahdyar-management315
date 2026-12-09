@@ -35,7 +35,7 @@ $("department").value=S.dept.id;
 $("adminNav").classList.add("hidden");
 
 $("welcome").classList.add("hidden");$("login").classList.add("hidden");
-if(admin){S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("adminPanelAccess").innerHTML=S.depts.map(x=>'<button type="button" data-admin-dept="'+x.id+'"><span>▣</span><b>'+esc(x.name_fa)+'</b><small>ورود به پنل</small></button>').join("");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");$("adminUserName").textContent=S.profile.display_name||user.email;await renderAdmin("overview")}
+if(admin){S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("adminPanelAccess").innerHTML=S.depts.filter(x=>x.code!=="management").map(x=>'<button type="button" data-admin-dept="'+x.id+'"><span>▣</span><b>'+esc(x.name_fa)+'</b><small>ورود به پنل</small></button>').join("");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");$("adminUserName").textContent=S.profile.display_name||user.email;await renderAdmin("overview")}
 else{S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("adminApp").classList.add("hidden");$("app").classList.remove("hidden");await render("dashboard")}
 startSessionTracking(user.id);
 setTimeout(showNotificationPrompt,700);
@@ -57,7 +57,7 @@ async function startSessionTracking(userId){
 $("department").onchange=()=>{S.dept=S.depts.find(x=>x.id===$("department").value);render(S.view)};
 $("adminPanelAccess").onclick=e=>{const b=e.target.closest("[data-admin-dept]");if(b)switchAdminDepartmentPanel(b.dataset.adminDept)};
 $("adminReturn").onclick=returnToAdmin;
-async function switchAdminDepartmentPanel(id){if(S.profile?.role!=="super_admin")return;const dept=S.depts.find(x=>x.id===id);if(!dept)return;S.dept=dept;$("department").value=dept.id;S.adminInMemberPanel=true;$("adminApp").classList.add("hidden");$("app").classList.remove("hidden");$("adminReturn").classList.remove("hidden");await render("dashboard")}
+async function switchAdminDepartmentPanel(id){if(S.profile?.role!=="super_admin")return;const dept=S.depts.find(x=>x.id===id);if(!dept||dept.code==="management")return;S.dept=dept;$("department").value=dept.id;S.adminInMemberPanel=true;$("adminApp").classList.add("hidden");$("app").classList.remove("hidden");$("adminReturn").classList.remove("hidden");await render("dashboard")}
 async function returnToAdmin(){if(!S.adminInMemberPanel)return;S.adminInMemberPanel=false;$("adminReturn").classList.add("hidden");$("app").classList.add("hidden");$("adminApp").classList.remove("hidden");await renderAdmin(S.adminView||"overview")}
 $("nav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
 $("menu").onclick=()=>$("sidebar").classList.toggle("open");$("refresh").onclick=()=>render(S.view);

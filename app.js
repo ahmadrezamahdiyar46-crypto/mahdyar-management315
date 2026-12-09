@@ -177,15 +177,14 @@ async function enableWebPush(){
  }
  const json=subscription.toJSON();
  if(!json.keys?.p256dh||!json.keys?.auth)throw Error("اطلاعات اشتراک اعلان کامل نیست");
- const saved=await db.from("push_subscriptions").upsert({
-  user_id:S.user.id,
+ const saved=await db.functions.invoke("register-push-subscription",{body:{
   endpoint:subscription.endpoint,
   p256dh:json.keys.p256dh,
   auth:json.keys.auth,
-  expiration_time:subscription.expirationTime,
-  updated_at:new Date().toISOString()
- },{onConflict:"endpoint"});
+  expiration_time:subscription.expirationTime
+ }});
  if(saved.error)throw saved.error;
+ if(saved.data?.error)throw new Error(saved.data.error);
  try{localStorage.setItem("mahdyar_push_enabled_"+S.user.id,"1")}catch(_){}
  updatePushActivationUI();
  toast("اعلان‌های پس‌زمینه این دستگاه فعال شد");

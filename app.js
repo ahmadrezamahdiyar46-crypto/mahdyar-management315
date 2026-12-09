@@ -67,16 +67,20 @@ function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
  const memberShort={dashboard:memberNavLabels.dashboard,notices:memberNavLabels.notices,inventory:memberNavLabels.inventory,lending:memberNavLabels.lending,received:memberNavLabels.received,chat:memberNavLabels.chat,reports:memberNavLabels.reports,letters:memberNavLabels.letters};
  const adminShort={overview:"نمای کلی",sessions:"نشست‌ها",notices:"اعلان‌ها",content:"متن‌ها",departments:"بخش‌ها",appearance:"ظاهر",letters:"نامه‌ها",chat:"گفت‌وگو"};
- const adminKeys=kind==="admin"?["overview","content","sessions","notices"]:Object.keys(adminLabels);
  const items=kind==="member"
   ?Object.keys(memberNavLabels).filter(key=>!["content","texts","text","editor"].includes(key)&&!String(memberNavLabels[key]||"").includes("متن")).map(key=>({key,label:memberShort[key]||memberNavLabels[key]}))
-  :adminKeys.map(key=>({key,label:adminShort[key]||adminLabels[key]}));
+  :Object.keys(adminLabels).map(key=>({key,label:adminShort[key]||adminLabels[key]}));
  const attr=kind==="member"?"data-view":"data-admin-view";
- target.innerHTML=items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'" aria-label="'+esc(x.label)+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("");
+ if(kind==="admin"){
+  const current=items.find(x=>x.key===active)||items[0];
+  target.innerHTML='<details class="phone-nav-dropdown"><summary><span class="phone-nav-current">'+esc(current.label)+'</span><span class="phone-nav-chevron">⌃</span><span class="phone-nav-hint">فهرست بخش‌ها</span></summary><div class="phone-nav-menu">'+items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("")+'</div></details>';
+ }else{
+  target.innerHTML=items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'" aria-label="'+esc(x.label)+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("");
+ }
 }
 function updatePhoneNav(kind,active){buildPhoneNav(kind==="member"?"memberBottomNav":"adminBottomNav",kind,active);const n=$(kind==="member"?"memberBottomNav":"adminBottomNav");if(n){n.classList.remove("hidden");n.style.visibility="visible";n.style.pointerEvents="auto"}}
 $("memberBottomNav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
-$("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b)renderAdmin(b.dataset.adminView)};
+$("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b){const menu=$("adminBottomNav").querySelector("details");if(menu)menu.open=false;renderAdmin(b.dataset.adminView)}};
 function urlBase64ToUint8Array(value){
  const padding="=".repeat((4-value.length%4)%4);
  const base64=(value+padding).replace(/-/g,"+").replace(/_/g,"/");

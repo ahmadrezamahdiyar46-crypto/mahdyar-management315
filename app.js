@@ -67,7 +67,7 @@ function buildPhoneNav(targetId,kind,active){
  const target=$(targetId);if(!target)return;target.classList.remove("hidden");target.setAttribute("aria-hidden","false");
  const memberShort={dashboard:memberNavLabels.dashboard,notices:memberNavLabels.notices,inventory:memberNavLabels.inventory,lending:memberNavLabels.lending,received:memberNavLabels.received,chat:memberNavLabels.chat,reports:memberNavLabels.reports,letters:memberNavLabels.letters};
  const adminShort={overview:"نمای کلی",sessions:"نشست‌ها",notices:"اعلان‌ها",content:"متن‌ها",departments:"بخش‌ها",appearance:"ظاهر",letters:"نامه‌ها",chat:"گفت‌وگو"};
- const adminKeys=Object.keys(adminLabels);if(kind==="admin"){const order=["overview","content"];adminKeys.sort((a,b)=>{const ai=order.indexOf(a),bi=order.indexOf(b);return (ai<0?99:ai)-(bi<0?99:bi)})}
+ const adminKeys=kind==="admin"?["overview","content","sessions","notices"]:Object.keys(adminLabels);
  const items=kind==="member"
   ?Object.keys(memberNavLabels).filter(key=>!["content","texts","text","editor"].includes(key)&&!String(memberNavLabels[key]||"").includes("متن")).map(key=>({key,label:memberShort[key]||memberNavLabels[key]}))
   :adminKeys.map(key=>({key,label:adminShort[key]||adminLabels[key]}));
@@ -532,14 +532,14 @@ root.style.setProperty("--ink",t.textMain||"#173d32");root.style.setProperty("--
 root.style.setProperty("--line","color-mix(in srgb,"+primary+" 14%,#e6ede8)");
 root.style.setProperty("--paper",pageBg);root.style.setProperty("--app-bg",pageBg);root.style.setProperty("--surface",surface);root.style.setProperty("--surface-2","color-mix(in srgb,"+surface+" 82%,"+primary+")");root.style.setProperty("--field-bg","color-mix(in srgb,"+surface+" 92%,"+pageBg+")");root.style.setProperty("--theme-text",t.textMain||"#173d32");root.style.setProperty("--theme-muted",t.textMuted||"#75877f");
 root.style.setProperty("--theme-primary",primary);root.style.setProperty("--theme-gold",gold);
-root.style.setProperty("--welcome-base",primary);document.documentElement.style.setProperty("--welcome-cover-image",t.coverUrl?"url("+JSON.stringify(t.coverUrl)+")":"none");if(t.gold)document.documentElement.style.setProperty("--gold",t.gold);if(t.textMain)document.documentElement.style.setProperty("--text-main",t.textMain);if(t.textMuted)document.documentElement.style.setProperty("--text-muted",t.textMuted);if(t.textAccent)document.documentElement.style.setProperty("--text-accent",t.textAccent);document.documentElement.classList.toggle("motion-off",t.motion===false);document.documentElement.classList.toggle("depth-off",t.depth===false);document.documentElement.style.setProperty("--motion-duration",t.speed==="slow"?"420ms":t.speed==="fast"?"160ms":"260ms")}
+root.style.setProperty("--welcome-base",primary);document.documentElement.style.setProperty("--welcome-cover-image",t.coverUrl?"url("+JSON.stringify(t.coverUrl)+")":"none");root.style.setProperty("--page-glow", "color-mix(in srgb,"+primary+" 18%,transparent)");root.style.setProperty("--page-gold-glow", "color-mix(in srgb,"+gold+" 12%,transparent)");root.style.colorScheme=(["#17171a","#101f35","#241d31","#222a30","#092c27","#111a2b"].includes(pageBg.toLowerCase())?"dark":"light");if(t.gold)document.documentElement.style.setProperty("--gold",t.gold);if(t.textMain)document.documentElement.style.setProperty("--text-main",t.textMain);if(t.textMuted)document.documentElement.style.setProperty("--text-muted",t.textMuted);if(t.textAccent)document.documentElement.style.setProperty("--text-accent",t.textAccent);document.documentElement.classList.toggle("motion-off",t.motion===false);document.documentElement.classList.toggle("depth-off",t.depth===false);document.documentElement.style.setProperty("--motion-duration",t.speed==="slow"?"420ms":t.speed==="fast"?"160ms":"260ms")}
 const adminLabels={overview:"نمای کلی",sessions:"نشست‌وبرخاست‌ها",notices:"اعلان‌ها",content:"متن‌ها",departments:"مدیریت بخش‌های هیئت",appearance:"قالب و رنگ‌بندی",letters:"نامه‌ها",chat:"مدیریت چت"};
 $("adminMenuNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b)renderAdmin(b.dataset.adminView)};
 $("adminMenu").onclick=()=>$("adminSidebar").classList.toggle("open");
 
 async function renderAdminContent(panel){
  const root=$("adminView");
- const deptNames={advertising:"تبلیغات",logistics:"تدارکات",media:"رسانه",audio:"صوت",electrical:"برق"};
+ const deptNames={advertising:"تبلیغات",logistics:"تدارکات",supplies:"تدارکات",media:"رسانه",audio:"صوت",electrical:"برق",electricity:"برق"};
  if(panel==="home"){
   const r=await db.from("site_settings").select("value").eq("key","content").maybeSingle();if(r.error)throw r.error;
   const value=r.data?.value||{},texts=value.homeTexts||{};
@@ -570,7 +570,7 @@ async function renderAdminContent(panel){
   db.from("site_settings").select("value").eq("key","content").maybeSingle()
  ]);
  if(cats.error||items.error||contentResult.error)throw(cats.error||items.error||contentResult.error);
- const contentValue=contentResult.data?.value||{},savedPanelTexts=contentValue.panelTexts||{},panelTextValues=savedPanelTexts[panel]||{},panelTextDefs=window.MAHDYAR_PANEL_TEXT_CATALOG[panel]||[];
+ const contentValue=contentResult.data?.value||{},savedPanelTexts=contentValue.panelTexts||{},panelTextValues=savedPanelTexts[panel]||{},panelTextDefs=(window.MAHDYAR_PANEL_TEXT_CATALOG[panel]||[["pageTitle","عنوان بالای پنل",`پنل ${deptTitle}`],["pageIntro","توضیح معرفی پنل","مدیریت امور و تجهیزات این واحد"],["addTitle","عنوان فرم ثبت","ثبت مورد جدید"],["addButton","متن دکمه ثبت","+ ثبت مورد"],["nameLabel","عنوان فیلد نام","نام مورد"],["categoryLabel","عنوان فیلد دسته‌بندی","دسته‌بندی"],["descriptionLabel","عنوان توضیحات","توضیحات"],["saveButton","متن دکمه ذخیره","ذخیره"],["cancelButton","متن دکمه انصراف","انصراف"],["emptyText","پیام بخش خالی","هنوز موردی ثبت نشده است."]]);
  const itemRows=items.data||[],catRows=cats.data||[];
  root.innerHTML='<section class="panel"><button type="button" class="btn gold" id="editorBack">← بازگشت به متن‌ها</button><h3 class="admin-section-title">مدیریت پنل '+esc(deptNames[panel])+'</h3><p class="muted">دسته‌بندی‌ها و تجهیزات این واحد را از همین‌جا مدیریت کن.</p></section>'+
  '<section class="panel" style="margin-top:16px"><h3 class="admin-section-title">ویرایش متن‌های پنل '+esc(deptNames[panel])+'</h3><p class="muted">عنوان‌ها، توضیحات، نام فیلدها و دکمه‌های این پنل را مستقل از واحدهای دیگر تغییر بده.</p><form id="deptTextEditor" class="form-grid">'+panelTextDefs.map(([key,label,placeholder])=>'<div class="field full"><label>'+esc(label)+'</label><textarea name="'+key+'" rows="2" placeholder="'+esc(placeholder)+'">'+esc(panelTextValues[key]??"")+'</textarea></div>').join("")+'<div class="actions"><button class="btn gold">ذخیره متن‌های پنل '+esc(deptNames[panel])+'</button></div></form></section>'+
@@ -692,17 +692,17 @@ $("adminView").querySelectorAll("[data-force-logout]").forEach(b=>b.onclick=asyn
 if(v==="content"){
 const [contentResult,deptResult]=await Promise.all([
  db.from("site_settings").select("value").eq("key","content").maybeSingle(),
- db.from("departments").select("id,code,name_fa,is_active").in("code",["advertising","logistics","media","audio","electrical"]).order("sort_order")
+ db.from("departments").select("id,code,name_fa,is_active").order("sort_order")
 ]);
 if(contentResult.error||deptResult.error)throw(contentResult.error||deptResult.error);
 const savedContent=contentResult.data?.value||{};
 const selectors=[
  ["#welcome .welcome-kicker","نام مجموعه"],["#welcome h1","عنوان خوش‌آمدگویی"],["#welcome .welcome-subtitle","متن همراه خوش‌آمدگویی"],["#enterPanel span","متن دکمه ورود"],["#welcome .welcome-footnote","متن پایین صفحه خوش‌آمدگویی"],["#login .eyebrow","عنوان کوچک صفحه ورود"],["#login h1","عنوان صفحه ورود"],["#login .login-card>.muted","توضیح صفحه ورود"],['#loginForm label[for="email"]',"عنوان ایمیل"],['#loginForm label[for="password"]',"عنوان رمز عبور"],["#loginForm .login-submit span","متن دکمه ورود"],["#login .login-privacy","متن حریم خصوصی"]
 ];
-const deptMeta={advertising:"تبلیغات",logistics:"تدارکات",media:"رسانه",audio:"صوت",electrical:"برق"};
+const deptMeta={advertising:"تبلیغات",logistics:"تدارکات",supplies:"تدارکات",media:"رسانه",audio:"صوت",electrical:"برق",electricity:"برق"};
 $("adminView").innerHTML='<section class="panel"><h3 class="admin-section-title">مرکز ویرایش متن‌ها و پنل‌ها</h3><p class="muted">یکی از بخش‌ها را انتخاب کن تا فقط تنظیمات همان بخش نمایش داده شود.</p><div class="grid">'+
 '<button type="button" class="item" data-editor-panel="home"><h3>پنل اصلی</h3><p>ویرایش ریزبه‌ریز عنوان‌ها، آمارها، اعلان‌ها و نوشته‌های پیشخوان اعضا</p></button><button type="button" class="item" data-editor-panel="welcome"><h3>پنل خوش‌آمدگویی</h3><p>ویرایش متن‌های صفحه خوش‌آمدگویی و ورود</p></button>'+
-(deptResult.data||[]).map(d=>'<button type="button" class="item" data-editor-panel="'+esc(d.code)+'"><h3>پنل '+esc(deptMeta[d.code]||d.name_fa)+'</h3><p>ویرایش متن‌های اختصاصی پنل، مدیریت دسته‌بندی‌ها و تجهیزات</p></button>').join("")+
+(deptResult.data||[]).filter(d=>!["management","admin","super_admin"].includes(String(d.code||"").toLowerCase())).map(d=>'<button type="button" class="item" data-editor-panel="'+esc(d.code)+'"><h3>پنل '+esc(deptMeta[d.code]||d.name_fa)+'</h3><p>ویرایش تمام متن‌ها، مدیریت دسته‌بندی‌ها، افزودن و ویرایش یا حذف موارد این واحد</p></button>').join("")+
 '</div></section>';
 $("adminView").querySelectorAll("[data-editor-panel]").forEach(b=>b.onclick=()=>renderAdminContent(b.dataset.editorPanel));
 }
@@ -723,7 +723,7 @@ if(v==="appearance"){
 const r=await db.from("site_settings").select("value").eq("key","appearance").maybeSingle();if(r.error)throw r.error;const t=r.data?.value||{};
 const palettes={
  emerald:{name:"زمردی و طلایی",desc:"هویت اصیل مهدیار؛ سبز عمیق و طلای گرم",primary:"#0a5547",gold:"#d7b66b",pageBg:"#e5efe9",surface:"#f4faf6",textMain:"#173d32",textMuted:"#71877b",textAccent:"#9a742f"},
- obsidian:{name:"شب عقیق؛ مشکی و طلایی",desc:"مشکی مخملی، طلای سلطنتی و پنل‌های زغالی",primary:"#211d20",gold:"#d6b66c",pageBg:"#17171a",surface:"#28272c",textMain:"#f3eee4",textMuted:"#b7adb0",textAccent:"#e1c47d"},
+ obsidian:{name:"محرم؛ مشکی و طلایی",desc:"مشکی عمیق، طلای مات و پنل‌های زغالی",primary:"#211d20",gold:"#d6b66c",pageBg:"#17171a",surface:"#28272c",textMain:"#f3eee4",textMuted:"#b7adb0",textAccent:"#e1c47d"},
  turquoise:{name:"فیروزه‌ای و کهربایی",desc:"فیروزه‌ای اصیل با درخشش طلایی",primary:"#087d83",gold:"#e0bd72",pageBg:"#dcefed",surface:"#f2fbf9",textMain:"#16494b",textMuted:"#668b89",textAccent:"#a17b39"},
  night:{name:"آسمان نیمه‌شب",desc:"سرمه‌ای عمیق، آبی لاجوردی و طلایی",primary:"#183b63",gold:"#d8b96f",pageBg:"#101f35",surface:"#1b2c45",textMain:"#edf2fa",textMuted:"#b0bfd1",textAccent:"#e2c77f"},
  amethyst:{name:"یاقوت ارغوانی",desc:"بنفش فاخر با جزئیات شامپاینی",primary:"#51366f",gold:"#d9bd8b",pageBg:"#241d31",surface:"#352a43",textMain:"#f4eef8",textMuted:"#c2b5cb",textAccent:"#e5cda0"},

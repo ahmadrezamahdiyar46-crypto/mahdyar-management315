@@ -415,7 +415,7 @@ function exportOfficialDocument(record,kind,mode){
 function currentJalaliDate(){return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).replace(/\u200e/g,"").replace(/-/g,"/")}
 function jalaliDateFor(date){return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replace(/\u200e/g,"").replace(/-/g,"/")}
 function jalaliToGregorian(value){
- const normalized=normalizePersianDigits(value).trim().replace(/-/g,"/"),m=normalized.match(/^(\\d{4})\\/(\\d{1,2})\\/(\\d{1,2})$/);
+ const normalized=normalizePersianDigits(value).trim().replace(/-/g,"/"),m=normalized.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/);
  if(!m)return null;
  const jy=Number(m[1]),jm=Number(m[2]),jd=Number(m[3]);
  if(jy<1300||jy>1600||jm<1||jm>12||jd<1||jd>31)return null;

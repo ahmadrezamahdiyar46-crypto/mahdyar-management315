@@ -21,7 +21,7 @@ self.addEventListener("notificationclick",e=>{
 });
 self.addEventListener("fetch",e=>{
  if(e.request.method!=="GET"||new URL(e.request.url).origin!==self.location.origin)return;
- const url=new URL(e.request.url),isAppAsset=url.pathname.endsWith("/")||/\\.(html|css|js)$/.test(url.pathname);
+ const url=new URL(e.request.url),isAppAsset=url.pathname.endsWith("/")||/\.(html|css|js)$/.test(url.pathname);
  e.respondWith((async()=>{
   if(isAppAsset){
    try{

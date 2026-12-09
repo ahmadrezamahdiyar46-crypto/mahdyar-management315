@@ -169,6 +169,11 @@ async function enableWebPush(){
  if(permission!=="granted"){toast("اجازه اعلان فعال نشد؛ اگر ردش کردی، از تنظیمات سایت در مرورگر روشنش کن");return;}
  const registration=await navigator.serviceWorker.ready;
  let subscription=await registration.pushManager.getSubscription();
+ // Rotate any legacy endpoint that may be linked to an earlier account.
+ if(subscription){
+  try{await subscription.unsubscribe()}catch(e){console.warn("Could not rotate old push subscription",e)}
+  subscription=null;
+ }
  if(!subscription){
   subscription=await registration.pushManager.subscribe({
    userVisibleOnly:true,

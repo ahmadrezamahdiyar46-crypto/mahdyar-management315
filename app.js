@@ -415,20 +415,18 @@ function exportOfficialDocument(record,kind,mode){
 function currentJalaliDate(){return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()).replace(/\u200e/g,"").replace(/-/g,"/")}
 function jalaliDateFor(date){return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date).replace(/\u200e/g,"").replace(/-/g,"/")}
 function jalaliToGregorian(value){
- const p=normalizePersianDigits(value).trim().replace(/-/g,"/").split("/").map(Number);
- if(p.length!==3||p[0]<1300||p[1]<1||p[1]>12||p[2]<1||p[2]>31)return null;
- let jy=p[0]-979,jm=p[1]-1,jd=p[2]-1;
- let days=365*jy+Math.floor(jy/33)*8+Math.floor((jy%33+3)/4);
- for(let i=0;i<jm;i++)days+=(i<6?31:30);
- days+=jd;
- let gy=1600+400*Math.floor(days/146097);days%=146097;
- let leap=true;
- if(days>=36525){days--;gy+=100*Math.floor(days/36524);days%=36524;if(days>=365)days++;else leap=false}
- gy+=4*Math.floor(days/1461);days%=1461;
- if(days>=366){leap=false;days--;gy+=Math.floor(days/365);days%=365}
- const md=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];let gm=0;
- while(gm<11&&days>=md[gm])days-=md[gm++];
- return gy+"-"+String(gm+1).padStart(2,"0")+"-"+String(days+1).padStart(2,"0");
+ const normalized=normalizePersianDigits(value).trim().replace(/-/g,"/"),m=normalized.match(/^(\\d{4})\\/(\\d{1,2})\\/(\\d{1,2})$/);
+ if(!m)return null;
+ const jy=Number(m[1]),jm=Number(m[2]),jd=Number(m[3]);
+ if(jy<1300||jy>1600||jm<1||jm>12||jd<1||jd>31)return null;
+ const fmt=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"});
+ const start=Date.UTC(jy+621,0,1,12);
+ for(let offset=0;offset<370;offset++){
+  const d=new Date(start+offset*86400000),parts=fmt.formatToParts(d),v={};
+  for(const p of parts)if(p.type==="year"||p.type==="month"||p.type==="day")v[p.type]=Number(p.value);
+  if(v.year===jy&&v.month===jm&&v.day===jd)return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");
+ }
+ return null;
 }
 function normalizePersianDigits(value){return String(value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))}
 function validJalaliDate(value){
@@ -437,8 +435,9 @@ function validJalaliDate(value){
  const jy=Number(m[1]),jm=Number(m[2]),jd=Number(m[3]);
  if(jy<1300||jm<1||jm>12||jd<1||jd>31)return false;
  const iso=jalaliToGregorian(normalized);if(!iso)return false;
- const back=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}).format(new Date(iso+"T12:00:00Z"));
- const parts=back.match(/\d+/g);return !!parts&&Number(parts[0])===jy&&Number(parts[1])===jm&&Number(parts[2])===jd;
+ const back=new Intl.DateTimeFormat("en-US-u-ca-persian-nu-latn",{year:"numeric",month:"numeric",day:"numeric",timeZone:"UTC"}).formatToParts(new Date(iso+"T12:00:00Z")),parts={};
+ for(const p of back)if(p.type==="year"||p.type==="month"||p.type==="day")parts[p.type]=Number(p.value);
+ return parts.year===jy&&parts.month===jm&&parts.day===jd;
 }
 async function docs(view){
  const letter=view==="letters";

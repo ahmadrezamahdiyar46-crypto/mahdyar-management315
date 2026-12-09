@@ -772,7 +772,7 @@ form.onsubmit=async e=>{
   if(z.error)throw z.error;
   if(z.data?.key!=="appearance"||!z.data?.value)throw Error("ذخیره تنظیمات در سرور تأیید نشد");
   const saved=z.data.value;
-  if(JSON.stringify(saved)!==JSON.stringify(value))throw Error("مقادیر ذخیره‌شده با تنظیمات انتخابی یکسان نیستند");
+  const keys=Object.keys(value);const mismatch=keys.find(key=>saved[key]!==value[key]);if(mismatch)throw Error("تأیید ذخیره برای گزینه «"+mismatch+"» ناموفق بود");
   await loadSiteSettings();
   toast("تنظیمات ظاهر در سرور ذخیره و تأیید شد؛ دستگاه‌های دیگر نیز همگام می‌شوند");
   renderAdmin("appearance");

@@ -459,3 +459,17 @@ body{background-image:radial-gradient(ellipse at 90% 0%,color-mix(in srgb,var(--
 .notification-card small{display:block;margin-top:15px;font-size:10px;line-height:1.8;color:#7a877f}
 @keyframes noticeOverlayIn{from{opacity:0}to{opacity:1}}
 @keyframes noticeCardIn{from{opacity:0;transform:translateY(15px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+
+/* v26: compact expandable admin bottom navigation; retain every admin destination */
+#adminBottomNav{display:flex;align-items:center;justify-content:center;overflow:visible!important;padding:7px 12px!important}
+#adminBottomNav .phone-nav-dropdown{position:relative;width:100%;max-width:560px}
+#adminBottomNav .phone-nav-dropdown>summary{list-style:none;display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:8px 18px;border:1px solid color-mix(in srgb,var(--theme-gold) 55%,transparent);border-radius:16px;background:color-mix(in srgb,var(--theme-primary) 90%,#071c18);color:var(--theme-gold);font-weight:900;cursor:pointer}
+#adminBottomNav .phone-nav-dropdown>summary::-webkit-details-marker{display:none}
+#adminBottomNav .phone-nav-chevron{font-size:20px;line-height:1;transition:transform .2s}
+#adminBottomNav .phone-nav-dropdown[open] .phone-nav-chevron{transform:rotate(180deg)}
+#adminBottomNav .phone-nav-hint{font-size:10px;color:color-mix(in srgb,var(--theme-gold) 72%,white)}
+#adminBottomNav .phone-nav-menu{position:absolute;bottom:calc(100% + 12px);right:0;left:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px;border:1px solid color-mix(in srgb,var(--theme-gold) 48%,transparent);border-radius:20px;background:color-mix(in srgb,var(--theme-primary) 97%,#031b16);box-shadow:0 16px 42px #001c1780;max-height:min(58vh,430px);overflow:auto}
+#adminBottomNav .phone-nav-menu button{min-width:0;min-height:44px;padding:9px 10px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff0b;color:#f4f3e9;font-size:12px;font-weight:800}
+#adminBottomNav .phone-nav-menu button.active{border-color:var(--theme-gold);background:color-mix(in srgb,var(--theme-gold) 20%,transparent);color:var(--theme-gold)}
+@media(max-width:900px){#adminBottomNav{justify-content:center!important;overflow:visible!important}#adminBottomNav .phone-nav-dropdown{width:100%}}

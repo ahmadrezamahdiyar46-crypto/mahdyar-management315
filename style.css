@@ -623,3 +623,6 @@ input:focus,select:focus,textarea:focus{border-color:#b99a55!important;box-shado
  .welcome-orbit,.welcome-particles i{animation:none!important}
  .inventory-photo,.chat-media{max-width:100%;height:auto}
 }
+
+/* Respect device motion preferences. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

@@ -672,7 +672,7 @@ $("adminView").innerHTML=
  '<form id="managementAnnouncementForm" class="form-grid"><div class="field full"><label for="managementAnnouncementSubject">موضوع اعلان <span style="color:#b43f38">*</span></label><input id="managementAnnouncementSubject" name="subject" required maxlength="160" placeholder="مثلاً کارهای هیئت چهارشنبه"></div>'+
  '<div class="field full"><label for="managementAnnouncementDescription">توضیحات (اختیاری)</label><textarea id="managementAnnouncementDescription" name="description" rows="3" maxlength="1200" placeholder="مثلاً کارهای هیئت باید تا ساعت ۶ تکمیل شود."></textarea></div>'+
  '<div class="field"><label for="managementAnnouncementTargetMode">ارسال برای</label><select id="managementAnnouncementTargetMode" name="target_mode"><option value="all">تمامی واحدها و گروه‌ها</option><option value="selected">واحدهای انتخابی</option></select></div>'+
- '<div class="field full" id="managementAnnouncementDepartments" hidden><label>انتخاب واحدها</label><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'+
+ '<div class="field full" id="managementAnnouncementDepartments" hidden style="display:none"><label>انتخاب واحدها</label><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'+
  noticeDepartments.map(d=>'<label class="item" style="display:flex;align-items:center;gap:8px;padding:10px"><input type="checkbox" name="target_department" value="'+d.id+'" style="width:18px;height:18px"><span>'+esc(d.name_fa)+'</span></label>').join("")+
  '</div></div><div class="actions"><button id="createManagementAnnouncement" class="btn gold" type="submit">ثبت اعلان</button></div></form></section>'+
  '<section class="panel" style="margin-top:16px"><h3 class="admin-section-title">اعلان‌ها و وضعیت تأیید واحدها</h3>'+
@@ -683,7 +683,7 @@ $("adminView").innerHTML=
   (t.response_text?'<p style="margin:7px 0;white-space:pre-wrap">'+esc(t.response_text)+'</p>':'<small>هنوز پاسخی ثبت نشده است.</small>')+(t.completed_at?'<small>زمان تأیید: '+new Date(t.completed_at).toLocaleString("fa-IR-u-ca-persian")+'</small>':'')+'</div>';
  }).join("")+'</div>'+(complete?'<div style="margin-top:13px;padding:12px;border-radius:12px;background:#e8f7ed;color:#147a3e;font-weight:900;text-align:center">'+esc(a.subject)+' تکمیل شده است ✓</div>':'')+'</article>';
 }).join(""):'<div class="empty">هنوز اعلانی ثبت نشده است.</div>')+'</section>';
-const mode=$("managementAnnouncementTargetMode"),wrap=$("managementAnnouncementDepartments");mode.onchange=()=>{wrap.hidden=mode.value!=="selected"};mode.onchange();
+const mode=$("managementAnnouncementTargetMode"),wrap=$("managementAnnouncementDepartments");mode.onchange=()=>{const show=mode.value==="selected";wrap.hidden=!show;wrap.style.display=show?"grid":"none"};mode.onchange();
 $("managementAnnouncementForm").onsubmit=async e=>{
  e.preventDefault();const form=e.currentTarget,fd=new FormData(form),subject=String(fd.get("subject")||"").trim(),description=String(fd.get("description")||"").trim(),targetMode=String(fd.get("target_mode")||"all");
  if(!subject){toast("نوشتن موضوع اعلان اجباری است");$("managementAnnouncementSubject").focus();return}

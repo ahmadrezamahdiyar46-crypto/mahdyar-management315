@@ -212,18 +212,34 @@ function head(title,button){return '<div class="section-head"><h3>'+title+'</h3>
 async function render(view){if(view!=="chat"&&S.chatChannel){db.removeChannel(S.chatChannel);S.chatChannel=null}S.view=view;$("title").textContent=titles[view]||"پیشخوان";document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active",b.dataset.view===view));updatePhoneNav("member",view);$("view").classList.remove("phone-page-enter");void $("view").offsetWidth;$("view").classList.add("phone-page-enter");$("sidebar").classList.remove("open");$("view").innerHTML='<div class="empty">در حال دریافت اطلاعات…</div>';try{if(view==="dashboard")await dashboard();else if(view==="notices")await memberNotices();else if(view==="inventory")await inventory();else if(view==="lending"||view==="received")await loans(view);else if(view==="chat")await chat();else if(view==="reports"||view==="letters")await docs(view);else if(view==="management")await management();applyPanelTextOverrides($("view"),S.dept?.code)}catch(e){console.error(e);$("view").innerHTML='<div class="empty">خطا در دریافت اطلاعات: '+esc(e.message)+'</div>'}applySelectorTexts()}
 async function count(t){let q=db.from(t).select("id",{count:"exact",head:true});if(["inventory_items","lending_records","received_loans","reports"].includes(t))q=q.eq("department_id",S.dept.id);const r=await q;if(r.error)throw r.error;return r.count||0}
 async function memberNotices(){
- const result=await db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(100);
- if(result.error)throw result.error;
- const readIds=deviceNoticeReadIds();
- const notices=(result.data||[]).map(n=>({...n,device_read:readIds.has(String(n.id))}));
- const unread=notices.filter(n=>!n.device_read);
- $("view").innerHTML='<div class="hero"><h3>اعلان‌ها و اطلاعیه‌ها</h3><p>تمام پیام‌ها و اطلاعیه‌های ارسال‌شده برای حساب شما در این بخش نمایش داده می‌شوند.</p></div>'+
- '<section class="panel" style="margin-top:16px"><div class="section-head"><h3>صندوق اعلان‌ها</h3><span class="muted">'+unread.length+' خوانده‌نشده</span><button type="button" class="btn gold" id="enableDeviceNotices">فعال‌سازی اعلان گوشی</button>'+(unread.length?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'</div>'+
- (notices.length?notices.map(n=>'<article class="item" style="margin:10px 0"><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+new Date(n.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small>'+(n.device_read?' <span class="muted">خوانده‌شده</span>':' <button type="button" class="btn gold" data-read-notice="'+n.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">هنوز اعلانی برای شما ثبت نشده است.</div>')+'</section>';
- const enable=$("enableDeviceNotices");if(enable)enable.onclick=async()=>{try{await enableWebPush();toast("درخواست فعال‌سازی اعلان انجام شد")}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+e.message)}};
- updatePushActivationUI();
- $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=()=>{setDeviceNoticeRead(b.dataset.readNotice);memberNotices()});
+ const [taskResult,legacyResult]=await Promise.all([
+  db.from("management_announcement_targets").select("id,department_id,response_text,is_completed,completed_at,management_announcements!inner(id,subject,description,created_at,is_active)").eq("department_id",S.dept.id).eq("management_announcements.is_active",true),
+  db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).not("notification_type","like","lending_%").not("notification_type","like","received_%").order("created_at",{ascending:false}).limit(100)
+ ]);
+ if(taskResult.error||legacyResult.error)throw(taskResult.error||legacyResult.error);
+ const tasks=(taskResult.data||[]).filter(x=>x.management_announcements).sort((a,b)=>new Date(b.management_announcements.created_at)-new Date(a.management_announcements.created_at));
+ const readIds=deviceNoticeReadIds(),notices=(legacyResult.data||[]).map(n=>({...n,device_read:readIds.has(String(n.id))})),unread=notices.filter(n=>!n.device_read);
+ $("view").innerHTML=
+  '<div class="hero"><h3>اعلان‌ها و پیگیری کارها</h3><p>اطلاعیه‌های مدیریت و وضعیت انجام کارهای واحد '+esc(S.dept.name_fa)+' در این بخش نمایش داده می‌شود.</p></div>'+
+  '<section class="panel" style="margin-top:16px"><div class="section-head"><h3>اعلان‌های مدیریت</h3><span class="muted">'+tasks.length+' مورد</span></div>'+
+  (tasks.length?tasks.map(t=>{const a=t.management_announcements;return '<article class="item" style="margin:12px 0;border:1px solid '+(t.is_completed?'#b8dfc7':'#e6ede8')+'">'+
+   '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><b>'+esc(a.subject)+'</b><span style="font-size:11px;font-weight:800;color:'+(t.is_completed?'#16834a':'#9a7025')+'">'+(t.is_completed?'✓ تکمیل و تأیید شده':'در انتظار انجام')+'</span></div>'+
+   (a.description?'<p style="white-space:pre-wrap">'+esc(a.description)+'</p>':'')+'<small>'+new Date(a.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small>'+
+   '<form data-task-response="'+t.id+'" style="display:grid;gap:10px;margin-top:14px"><label style="font-weight:700">پیام یا گزارش واحد (اختیاری)</label>'+
+   '<textarea name="response_text" rows="3" maxlength="1200" placeholder="گزارش انجام کار یا توضیح واحد را بنویسید…">'+esc(t.response_text||"")+'</textarea>'+
+   '<label style="display:flex;align-items:center;gap:8px;font-weight:800"><input type="checkbox" name="is_completed" '+(t.is_completed?'checked':'')+' style="width:18px;height:18px"> کار انجام شد و مورد تأیید است</label>'+
+   '<button class="btn gold" type="submit">ثبت پاسخ و تأیید</button></form></article>'}).join(""):'<div class="empty">فعلاً اعلانی از طرف مدیریت برای این واحد ثبت نشده است.</div>')+
+  '</section><section class="panel" style="margin-top:16px"><div class="section-head"><h3>پیام‌های قبلی سامانه</h3><span class="muted">'+unread.length+' خوانده‌نشده</span>'+(unread.length?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'</div>'+
+  (notices.length?notices.map(n=>'<article class="item" style="margin:8px 0"><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+new Date(n.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small>'+(n.device_read?' <span class="muted">خوانده‌شده</span>':' <button type="button" class="btn gold" data-read-notice="'+n.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">پیام قبلی دیگری وجود ندارد.</div>')+'</section>';
+ $("view").querySelectorAll("[data-task-response]").forEach(form=>form.onsubmit=async e=>{
+  e.preventDefault();const fd=new FormData(form),done=fd.get("is_completed")==="on",button=form.querySelector("button[type=submit]");
+  button.disabled=true;button.textContent="در حال ثبت…";
+  try{const update=await db.from("management_announcement_targets").update({response_text:String(fd.get("response_text")||"").trim(),is_completed:done,completed_by:done?S.user.id:null,completed_at:done?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",form.dataset.taskResponse).select("id").single();
+   if(update.error)throw update.error;toast(done?"پاسخ ثبت شد و انجام کار تأیید شد":"پاسخ واحد ثبت شد");await memberNotices();
+  }catch(error){console.error(error);toast("ثبت پاسخ انجام نشد: "+error.message);button.disabled=false;button.textContent="ثبت پاسخ و تأیید"}
+ });
  const mark=$("markAllNoticesRead");if(mark)mark.onclick=()=>{setAllDeviceNoticesRead(notices.map(n=>n.id));memberNotices()};
+ $("view").querySelectorAll("[data-read-notice]").forEach(b=>b.onclick=()=>{setDeviceNoticeRead(b.dataset.readNotice);memberNotices()});
 }
 async function dashboard(){
  const homeTexts=window.MAHDYAR_HOME_TEXTS||{},ht=(key,fallback)=>homeTexts[key]||fallback;
@@ -644,51 +660,43 @@ $("adminView").innerHTML='<div class="hero"><h3>مرکز مدیریت مهدیا
 const adminPushPanel=$("adminPushPanel");if(adminPushPanel)adminPushPanel.hidden=pushActivationDismissed();const adminPushButton=$("adminEnableDeviceNotices");if(adminPushButton)adminPushButton.onclick=async()=>{adminPushButton.disabled=true;adminPushButton.textContent="در حال فعال‌سازی…";try{await enableWebPush();adminPushButton.textContent="اعلان این دستگاه فعال است"}catch(e){console.error(e);toast("فعال‌سازی اعلان انجام نشد: "+(e.message||"خطای نامشخص"));adminPushButton.disabled=false;adminPushButton.textContent="تلاش دوباره برای فعال‌سازی"}};
 }
 if(v==="notices"){
-const [profilesResult,departmentsResult,membershipsResult,historyResult]=await Promise.all([
- db.from("profiles").select("id,display_name,role,is_active").eq("is_active",true).order("display_name"),
+const [departmentsResult,announcementsResult,targetsResult]=await Promise.all([
  db.from("departments").select("id,code,name_fa,is_active").eq("is_active",true).order("sort_order"),
- db.from("user_departments").select("user_id,department_id"),
- db.from("notifications").select("id,recipient_id,title,body,notification_type,created_at").order("created_at",{ascending:false}).limit(30)
+ db.from("management_announcements").select("id,subject,description,created_at,is_active").eq("is_active",true).order("created_at",{ascending:false}).limit(50),
+ db.from("management_announcement_targets").select("id,announcement_id,department_id,response_text,is_completed,completed_at").order("created_at",{ascending:true})
 ]);
-if(profilesResult.error||departmentsResult.error||membershipsResult.error||historyResult.error)throw(profilesResult.error||departmentsResult.error||membershipsResult.error||historyResult.error);
-const noticeProfiles=profilesResult.data||[],noticeDepartments=departmentsResult.data||[],noticeMemberships=membershipsResult.data||[],noticeHistory=historyResult.data||[];
-const memberProfiles=noticeProfiles.filter(x=>x.role!=="super_admin");
+if(departmentsResult.error||announcementsResult.error||targetsResult.error)throw(departmentsResult.error||announcementsResult.error||targetsResult.error);
+const noticeDepartments=(departmentsResult.data||[]).filter(d=>d.code!=="management"),announcements=announcementsResult.data||[],targets=targetsResult.data||[];
 $("adminView").innerHTML=
-'<section class="panel"><h3 class="admin-section-title">ارسال اعلان به اعضای مهدیار</h3><p class="muted">می‌توانی اعلان را برای همه اعضا، اعضای یک واحد یا یک کاربر مشخص بفرستی. اعلان داخل پنل ثبت می‌شود و در صورت فعال بودن مجوز اعلان دستگاه، به‌صورت اعلان گوشی نیز ارسال خواهد شد.</p>'+
-'<form id="adminNoticeForm" class="form-grid">'+
-'<div class="field"><label for="noticeTitle">عنوان اعلان</label><input id="noticeTitle" name="title" required maxlength="120" placeholder="مثلاً اطلاعیه جلسه هفتگی"></div>'+
-'<div class="field full"><label for="noticeBody">متن اعلان</label><textarea id="noticeBody" name="body" required maxlength="1200" rows="4" placeholder="متن پیام را بنویس…"></textarea></div>'+
-'<div class="field"><label for="noticeTarget">گیرندگان</label><select id="noticeTarget" name="target"><option value="all">همه اعضای فعال</option><option value="department">اعضای یک واحد</option><option value="member">یک کاربر مشخص</option></select></div>'+
-'<div class="field" id="noticeDepartmentWrap" hidden><label for="noticeDepartment">انتخاب واحد</label><select id="noticeDepartment" name="department_id">'+noticeDepartments.map(d=>'<option value="'+d.id+'">'+esc(d.name_fa)+'</option>').join("")+'</select></div>'+
-'<div class="field" id="noticeMemberWrap" hidden><label for="noticeMember">انتخاب کاربر</label><select id="noticeMember" name="recipient_id">'+memberProfiles.map(p=>'<option value="'+p.id+'">'+esc(p.display_name||"عضو بدون نام")+'</option>').join("")+'</select></div>'+
-'<div class="actions"><button id="sendAdminNotice" class="btn gold" type="submit">ارسال اعلان</button></div></form>'+
-'<p class="muted" style="margin-top:12px">نکته: هر عضو باید از پیشخوان خودش «فعال‌سازی اعلان‌های این پنل» را بزند و اجازه اعلان مرورگر را تأیید کند تا اعلان در پس‌زمینه گوشی هم دریافت شود. اعلان‌های داخل سامانه برای اعضا مستقل از این مجوز ثبت می‌شوند.</p></section>'+
-'<section class="panel" style="margin-top:16px"><h3 class="admin-section-title">آخرین اعلان‌های ثبت‌شده</h3>'+
-(noticeHistory.length?noticeHistory.map(n=>{const recipient=noticeProfiles.find(p=>p.id===n.recipient_id);return '<article class="item" style="margin:8px 0"><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+esc(recipient?.display_name||"کاربر")+' · '+new Date(n.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small></article>'}).join(""):'<div class="empty">هنوز اعلانی ارسال نشده است.</div>')+'</section>';
-const targetSelect=$("noticeTarget"),departmentWrap=$("noticeDepartmentWrap"),memberWrap=$("noticeMemberWrap");
-const updateNoticeTarget=()=>{departmentWrap.hidden=targetSelect.value!=="department";memberWrap.hidden=targetSelect.value!=="member"};
-targetSelect.onchange=updateNoticeTarget;updateNoticeTarget();
-$("adminNoticeForm").onsubmit=async e=>{
- e.preventDefault();
- const form=e.currentTarget,button=$("sendAdminNotice"),fd=new FormData(form),title=String(fd.get("title")||"").trim(),body=String(fd.get("body")||"").trim(),mode=String(fd.get("target")||"all");
- if(!title||!body){toast("عنوان و متن اعلان را کامل کن");return}
- let recipientIds=[];
- if(mode==="member"){const id=String(fd.get("recipient_id")||"");if(id)recipientIds=[id]}
- else if(mode==="department"){const departmentId=String(fd.get("department_id")||"");recipientIds=noticeMemberships.filter(x=>x.department_id===departmentId).map(x=>x.user_id)}
- else recipientIds=memberProfiles.map(x=>x.id);
- recipientIds=[...new Set(recipientIds)].filter(id=>noticeProfiles.some(p=>p.id===id&&p.is_active&&p.role!=="super_admin"));
- if(!recipientIds.length){toast("برای این انتخاب هیچ عضو فعالی پیدا نشد");return}
- if(!confirm("این اعلان برای "+recipientIds.length+" نفر ارسال شود؟"))return;
- button.disabled=true;button.textContent="در حال ارسال…";
+ '<section class="panel"><h3 class="admin-section-title">ثبت اعلان و پیگیری کار واحدها</h3><p class="muted">موضوع اجباری است؛ توضیحات اختیاری است. می‌توانی اعلان را برای همه واحدها یا فقط واحدهای انتخابی ثبت کنی. هر واحد پاسخ خودش را ثبت می‌کند و انجام کار را تأیید می‌کند.</p>'+
+ '<form id="managementAnnouncementForm" class="form-grid"><div class="field full"><label for="managementAnnouncementSubject">موضوع اعلان <span style="color:#b43f38">*</span></label><input id="managementAnnouncementSubject" name="subject" required maxlength="160" placeholder="مثلاً کارهای هیئت چهارشنبه"></div>'+
+ '<div class="field full"><label for="managementAnnouncementDescription">توضیحات (اختیاری)</label><textarea id="managementAnnouncementDescription" name="description" rows="3" maxlength="1200" placeholder="مثلاً کارهای هیئت باید تا ساعت ۶ تکمیل شود."></textarea></div>'+
+ '<div class="field"><label for="managementAnnouncementTargetMode">ارسال برای</label><select id="managementAnnouncementTargetMode" name="target_mode"><option value="all">تمامی واحدها و گروه‌ها</option><option value="selected">واحدهای انتخابی</option></select></div>'+
+ '<div class="field full" id="managementAnnouncementDepartments" hidden><label>انتخاب واحدها</label><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'+
+ noticeDepartments.map(d=>'<label class="item" style="display:flex;align-items:center;gap:8px;padding:10px"><input type="checkbox" name="target_department" value="'+d.id+'" style="width:18px;height:18px"><span>'+esc(d.name_fa)+'</span></label>').join("")+
+ '</div></div><div class="actions"><button id="createManagementAnnouncement" class="btn gold" type="submit">ثبت اعلان</button></div></form></section>'+
+ '<section class="panel" style="margin-top:16px"><h3 class="admin-section-title">اعلان‌ها و وضعیت تأیید واحدها</h3>'+
+ (announcements.length?announcements.map(a=>{const rows=targets.filter(t=>t.announcement_id===a.id),done=rows.filter(t=>t.is_completed).length,complete=rows.length>0&&done===rows.length;
+ return '<article class="item" style="margin:12px 0;border:1px solid '+(complete?'#b8dfc7':'#e6ede8')+'"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><b>'+esc(a.subject)+'</b><span style="font-size:12px;font-weight:800;color:'+(complete?'#16834a':'#9a7025')+'">'+done+' از '+rows.length+' واحد تأیید کرده‌اند</span></div>'+
+ (a.description?'<p style="white-space:pre-wrap">'+esc(a.description)+'</p>':'')+'<small>'+new Date(a.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small><div style="display:grid;gap:9px;margin-top:12px">'+rows.map(t=>{
+  const d=noticeDepartments.find(x=>x.id===t.department_id);return '<div style="padding:10px;border-radius:12px;background:'+(t.is_completed?'#effaf2':'#f7f9f7')+';border:1px solid '+(t.is_completed?'#c5e8cf':'#e6ede8')+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(d?.name_fa||"واحد حذف‌شده")+'</b><span style="font-size:11px;font-weight:800;color:'+(t.is_completed?'#16834a':'#9a7025')+'">'+(t.is_completed?'✓ تأیید کرده':'در انتظار تأیید')+'</span></div>'+
+  (t.response_text?'<p style="margin:7px 0;white-space:pre-wrap">'+esc(t.response_text)+'</p>':'<small>هنوز پاسخی ثبت نشده است.</small>')+(t.completed_at?'<small>زمان تأیید: '+new Date(t.completed_at).toLocaleString("fa-IR-u-ca-persian")+'</small>':'')+'</div>';
+ }).join("")+'</div>'+(complete?'<div style="margin-top:13px;padding:12px;border-radius:12px;background:#e8f7ed;color:#147a3e;font-weight:900;text-align:center">'+esc(a.subject)+' تکمیل شده است ✓</div>':'')+'</article>';
+}).join(""):'<div class="empty">هنوز اعلانی ثبت نشده است.</div>')+'</section>';
+const mode=$("managementAnnouncementTargetMode"),wrap=$("managementAnnouncementDepartments");mode.onchange=()=>{wrap.hidden=mode.value!=="selected"};mode.onchange();
+$("managementAnnouncementForm").onsubmit=async e=>{
+ e.preventDefault();const form=e.currentTarget,fd=new FormData(form),subject=String(fd.get("subject")||"").trim(),description=String(fd.get("description")||"").trim(),targetMode=String(fd.get("target_mode")||"all");
+ if(!subject){toast("نوشتن موضوع اعلان اجباری است");$("managementAnnouncementSubject").focus();return}
+ const selected=targetMode==="all"?noticeDepartments.map(d=>d.id):fd.getAll("target_department").map(String),departmentIds=[...new Set(selected)].filter(id=>noticeDepartments.some(d=>d.id===id));
+ if(!departmentIds.length){toast("حداقل یک واحد را انتخاب کن");return}
+ if(!confirm("اعلان «"+subject+"» برای "+departmentIds.length+" واحد ثبت شود؟"))return;
+ const button=$("createManagementAnnouncement");button.disabled=true;button.textContent="در حال ثبت…";let createdId=null;
  try{
-  const rows=recipientIds.map(recipient_id=>({recipient_id,title,body,notification_type:"admin_announcement"}));
-  const sent=await db.from("notifications").insert(rows);
-  if(sent.error)throw sent.error;
-  const check=await db.from("notifications").select("id",{count:"exact",head:true}).eq("title",title).eq("body",body).gte("created_at",new Date(Date.now()-120000).toISOString());
-  if(check.error)throw check.error;
-  toast("اعلان برای "+recipientIds.length+" نفر ثبت شد");
-  renderAdmin("notices");
- }catch(error){console.error(error);toast("ارسال اعلان انجام نشد: "+(error.message||"خطای نامشخص"));button.disabled=false;button.textContent="ارسال اعلان"}
+  const created=await db.from("management_announcements").insert({subject,description:description||null,created_by:S.user.id,is_active:true}).select("id").single();
+  if(created.error)throw created.error;createdId=created.data.id;
+  const assigned=await db.from("management_announcement_targets").insert(departmentIds.map(department_id=>({announcement_id:createdId,department_id})));
+  if(assigned.error)throw assigned.error;toast("اعلان برای واحدهای انتخاب‌شده ثبت شد");await renderAdmin("notices");
+ }catch(error){if(createdId)await db.from("management_announcements").delete().eq("id",createdId);console.error(error);toast("ثبت اعلان انجام نشد: "+(error.message||"خطای نامشخص"));button.disabled=false;button.textContent="ثبت اعلان"}
 };
 }
 if(v==="sessions"){

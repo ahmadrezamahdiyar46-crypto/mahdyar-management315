@@ -284,7 +284,7 @@ $("view").innerHTML=head("تجهیزات "+esc(S.dept.name_fa),'<button id="add"
 '<div class="field"><label>دسته‌بندی</label><select name="category_id" required><option value="">انتخاب دسته‌بندی</option>'+options+'</select></div>'+
 '<div class="field"><label>کد وسیله</label><input name="item_code"></div>'+
 '<div class="field"><label>تعداد</label><input name="quantity_total" type="number" min="0" value="1" required></div>'+
-'<div class="field"><label>محل نگهداری</label><input name="storage_location"></div>'+
+'<div class="field"><label>محل نگهداری</label><input name="storage_location" type="text" inputmode="text" autocomplete="off"></div>'+
 '<div class="field"><label>وضعیت وسیله</label><select name="condition"><option value="good">سالم</option><option value="new">نو</option><option value="needs_repair">نیازمند تعمیر</option><option value="out_of_service">خارج از سرویس</option></select></div>'+
 '<div class="field full"><label>عکس وسیله</label><button type="button" id="chooseItemPhoto" class="btn gold">＋ ثبت عکس</button><div id="itemPhotoOptions" class="item-photo-options hidden"><button type="button" id="itemPhotoFromGallery" class="btn">انتخاب از گالری</button><button type="button" id="itemPhotoFromCamera" class="btn">گرفتن عکس با دوربین</button></div><input id="itemPhotoGallery" type="file" accept="image/*" hidden><input id="itemPhotoCamera" type="file" accept="image/*" capture="environment" hidden><img id="itemPhotoPreview" class="item-photo-preview hidden" alt="پیش‌نمایش عکس وسیله"><small id="itemPhotoName" class="muted">هنوز عکسی انتخاب نشده است.</small></div>'+
 '<div class="field full"><label>توضیحات</label><textarea name="description"></textarea></div>'+
@@ -310,18 +310,25 @@ const setItemPhoto=file=>{
 $("itemPhotoGallery").onchange=()=>setItemPhoto($("itemPhotoGallery").files[0]);
 $("itemPhotoCamera").onchange=()=>setItemPhoto($("itemPhotoCamera").files[0]);
 $("itemForm").onsubmit=async e=>{
- e.preventDefault();const f=new FormData(e.target),q=Number(f.get("quantity_total"));let image_path=null;
+ e.preventDefault();const form=e.currentTarget,submit=form.querySelector('button[type="submit"],button:not([type])');if(submit){submit.disabled=true;submit.textContent="در حال ذخیره…"}
+ const f=new FormData(form),q=Number(f.get("quantity_total")),code=String(f.get("item_code")||"").trim(),location=String(f.get("storage_location")||"").trim();let image_path=null;
  try{
+  if(code){
+   const dup=await db.from("inventory_items").select("id").eq("department_id",S.dept.id).eq("item_code",code).limit(1);
+   if(dup.error)throw dup.error;
+   if(dup.data?.length){alert("این کد وسیله قبلاً در همین بخش ثبت شده است. کد دیگری وارد کن یا کادر کد وسیله را خالی بگذار.");form.elements.item_code.focus();return}
+  }
   if(selectedItemPhoto){
    const ext=(selectedItemPhoto.name.split(".").pop()||"jpg").replace(/[^a-zA-Z0-9]/g,"").toLowerCase()||"jpg";
    image_path=S.user.id+"/inventory/"+S.dept.id+"/"+crypto.randomUUID()+"."+ext;
    const uploaded=await db.storage.from("chat-attachments").upload(image_path,selectedItemPhoto,{contentType:selectedItemPhoto.type||"image/jpeg",upsert:false});
    if(uploaded.error)throw uploaded.error;
   }
-  const x=await db.from("inventory_items").insert({department_id:S.dept.id,category_id:f.get("category_id"),name:f.get("name").trim(),item_code:f.get("item_code")||null,description:f.get("description")||null,quantity_total:q,quantity_available:q,condition:f.get("condition")||"good",storage_location:f.get("storage_location")||null,image_path,created_by:S.user.id});
-  if(x.error){if(image_path)await db.storage.from("chat-attachments").remove([image_path]);throw x.error}
+  const x=await db.from("inventory_items").insert({department_id:S.dept.id,category_id:f.get("category_id"),name:String(f.get("name")||"").trim(),item_code:code||null,description:String(f.get("description")||"").trim()||null,quantity_total:q,quantity_available:q,condition:f.get("condition")||"good",storage_location:location||null,image_path,created_by:S.user.id});
+  if(x.error){if(image_path)await db.storage.from("chat-attachments").remove([image_path]);if(x.error.code==="23505"||/inventory_items_department_id_item_code_key/.test(x.error.message||""))throw new Error("این کد وسیله تکراری است؛ کد دیگری وارد کن یا آن را خالی بگذار.");throw x.error}
   toast("وسیله ثبت شد");render("inventory");
  }catch(err){console.error(err);alert("ثبت وسیله انجام نشد: "+err.message)}
+ finally{if(submit){submit.disabled=false;submit.textContent="ذخیره"}}
 };
 }
 async function loans(view){

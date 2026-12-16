@@ -245,7 +245,7 @@ async function dashboard(){
  const homeTexts=window.MAHDYAR_HOME_TEXTS||{},ht=(key,fallback)=>homeTexts[key]||fallback;
  const [n,nr]=await Promise.all([
   Promise.all(["inventory_items","lending_records","received_loans","reports"].map(count)),
-  db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).order("created_at",{ascending:false}).limit(30)
+  db.from("notifications").select("id,title,body,notification_type,created_at").eq("recipient_id",S.user.id).not("notification_type","like","lending_%").not("notification_type","like","received_%").order("created_at",{ascending:false}).limit(30)
  ]);
  if(nr.error)throw nr.error;
  const deviceReadIds=deviceNoticeReadIds();

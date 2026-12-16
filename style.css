@@ -612,3 +612,14 @@ input:focus,select:focus,textarea:focus{border-color:#b99a55!important;box-shado
  .phone-bottom-nav .phone-nav-label{font-size:10px;font-weight:800}
  .phone-nav-dropdown{background:linear-gradient(145deg,#f3e7c7,#d9bd7d);border:1px solid #d6b86e;border-radius:17px}
 }
+
+/* Lightweight rendering profile for mobile devices */
+@media(max-width:680px){
+ .glow{display:none}
+ .login-card{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 12px 30px rgba(13,54,41,.14)}
+ .stat,.panel,.item{box-shadow:0 3px 12px rgba(13,54,41,.055);transition:background .15s,border-color .15s}
+ .stat:hover,.item:hover{transform:none;box-shadow:0 3px 12px rgba(13,54,41,.055)}
+ .app aside,.admin-sidebar{box-shadow:-6px 0 20px rgba(6,46,36,.12)}
+ .welcome-orbit,.welcome-particles i{animation:none!important}
+ .inventory-photo,.chat-media{max-width:100%;height:auto}
+}

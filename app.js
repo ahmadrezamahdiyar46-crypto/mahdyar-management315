@@ -2,7 +2,7 @@
 const URL="https://xmcgqvjrvfqwbycaizfq.supabase.co",KEY="sb_publishable_LK5pyhUstewxqsubABxj4A_Y3NzDHIt";
 const VAPID_PUBLIC_KEY="BDk3JUWtpi5QKcuhsNBqSmV6WFW40z1hqI0V52_PWq3nK6GHPZgR4Gxs8n3sXQf4BtPbCDXF-tj7WQeWxX-DhlU";
 const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null,siteSettingsChannel:null,siteSettingsPoll:null,siteSettingsRefreshAt:0};
+const $=id=>document.getElementById(id),S={user:null,profile:null,depts:[],dept:null,view:"dashboard",adminView:"overview",adminInMemberPanel:false,sessionId:null,heartbeat:null,notificationChannel:null,siteSettingsChannel:null,siteSettingsPoll:null,siteSettingsRefreshAt:0,heartbeatBusy:false,chatRefreshTimer:null};
 const titles={dashboard:"پنل اصلی",notices:"اعلان‌ها",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها",management:"مدیریت سامانه"};
 const memberNavLabels={dashboard:"پنل اصلی",notices:"اعلان‌ها",inventory:"انبار تجهیزات",lending:"امانت‌دهی",received:"امانت‌گیری",chat:"گفت‌وگو",reports:"گزارش‌ها",letters:"نامه‌ها"};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -47,10 +47,14 @@ async function startSessionTracking(userId){
   if(!S.user||S.user.id!==userId)return;
   S.sessionId=sr.data.id;
   S.heartbeat=setInterval(async()=>{
-   if(!S.user||S.user.id!==userId)return;
-   await db.from("app_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",userId);
-   const check=await db.from("profiles").select("is_active,session_revoked_at").eq("id",userId).maybeSingle();
-   if(check.data&&(!check.data.is_active||(check.data.session_revoked_at||null)!==S.sessionRevocationBaseline))await signOutApp(true);
+   if(!S.user||S.user.id!==userId||S.heartbeatBusy)return;
+   S.heartbeatBusy=true;
+   try{
+    await db.from("app_sessions").update({last_seen_at:new Date().toISOString()}).eq("id",S.sessionId).eq("user_id",userId);
+    const check=await db.from("profiles").select("is_active,session_revoked_at").eq("id",userId).maybeSingle();
+    if(check.data&&(!check.data.is_active||(check.data.session_revoked_at||null)!==S.sessionRevocationBaseline))await signOutApp(true);
+   }catch(error){console.warn("Session heartbeat:",error)}
+   finally{S.heartbeatBusy=false}
   },20000);
  }catch(error){console.warn("Session tracking:",error)}
 }
@@ -278,7 +282,7 @@ $("view").innerHTML=head("تجهیزات "+esc(S.dept.name_fa),'<button id="add"
 '<div class="field full"><label>عکس وسیله</label><button type="button" id="chooseItemPhoto" class="btn gold">＋ ثبت عکس</button><div id="itemPhotoOptions" class="item-photo-options hidden"><button type="button" id="itemPhotoFromGallery" class="btn">انتخاب از گالری</button><button type="button" id="itemPhotoFromCamera" class="btn">گرفتن عکس با دوربین</button></div><input id="itemPhotoGallery" type="file" accept="image/*" hidden><input id="itemPhotoCamera" type="file" accept="image/*" capture="environment" hidden><img id="itemPhotoPreview" class="item-photo-preview hidden" alt="پیش‌نمایش عکس وسیله"><small id="itemPhotoName" class="muted">هنوز عکسی انتخاب نشده است.</small></div>'+
 '<div class="field full"><label>توضیحات</label><textarea name="description"></textarea></div>'+
 '<div class="actions"><button class="btn">ذخیره</button><button type="button" id="cancel" class="btn gold">انصراف</button></div></form></div>'+
-(items.length?'<div class="grid">'+items.map(x=>'<article class="item">'+(x.imageUrl?'<img class="inventory-photo" src="'+esc(x.imageUrl)+'" alt="عکس '+esc(x.name)+'">':'')+'<h4>'+esc(x.name)+'</h4><p>دسته: '+esc(x.inventory_categories?.name||"بدون دسته")+'</p><p>کد: '+esc(x.item_code||"—")+'</p><p>موجود: '+x.quantity_available+' از '+x.quantity_total+'</p><p>محل: '+esc(x.storage_location||"—")+'</p></article>').join("")+'</div>':'<div class="empty">'+esc(window.MAHDYAR_EMPTY_INVENTORY||"هنوز وسیله‌ای ثبت نشده است.")+'</div>');
+(items.length?'<div class="grid">'+items.map(x=>'<article class="item">'+(x.imageUrl?'<img class="inventory-photo" loading="lazy" decoding="async" src="'+esc(x.imageUrl)+'" alt="عکس '+esc(x.name)+'">':'')+'<h4>'+esc(x.name)+'</h4><p>دسته: '+esc(x.inventory_categories?.name||"بدون دسته")+'</p><p>کد: '+esc(x.item_code||"—")+'</p><p>موجود: '+x.quantity_available+' از '+x.quantity_total+'</p><p>محل: '+esc(x.storage_location||"—")+'</p></article>').join("")+'</div>':'<div class="empty">'+esc(window.MAHDYAR_EMPTY_INVENTORY||"هنوز وسیله‌ای ثبت نشده است.")+'</div>');
 let selectedItemPhoto=null,photoPreviewUrl="";
 $("add").onclick=()=>$("formWrap").classList.toggle("hidden");
 $("cancel").onclick=()=>$("formWrap").classList.add("hidden");
@@ -365,7 +369,7 @@ async function loans(view){
  });
 }
 async function chat(){
-if(!S.chatChannel)S.chatChannel=db.channel("mahdyar-chat-members").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.view==="chat")chat()}).subscribe();
+if(!S.chatChannel)S.chatChannel=db.channel("mahdyar-chat-members").on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},payload=>{if(S.view==="chat"&&payload.new?.sender_id!==S.user?.id){if(S.chatRefreshTimer)clearTimeout(S.chatRefreshTimer);S.chatRefreshTimer=setTimeout(()=>{if(S.view==="chat")chat().catch(console.warn)},350)}}).subscribe();
 const r=await db.from("chat_messages").select("id,sender_display_name,sender_department_name,body,message_type,attachment_path,attachment_name,attachment_mime,created_at").is("deleted_at",null).order("created_at",{ascending:true}).limit(100);
 if(r.error)throw r.error;
 const chatUrls=await getSignedUrlMap(r.data.map(x=>x.attachment_path));
@@ -373,7 +377,7 @@ const messages=r.data.map(x=>({...x,attachment_url:chatUrls.get(x.attachment_pat
 $("view").innerHTML=head("گفت‌وگوی عمومی اعضا")+'<div class="panel"><div class="chat-list">'+
 (messages.map(x=>'<div class="bubble"><b>'+esc(x.sender_display_name)+' · '+esc(x.sender_department_name||"مجموعه")+'</b>'+
 (x.body?'<p>'+esc(x.body)+'</p>':"")+
-(x.attachment_url?(String(x.attachment_mime||"").startsWith("video/")?'<video class="chat-media" controls playsinline src="'+esc(x.attachment_url)+'"></video>':String(x.attachment_mime||"").startsWith("image/")?'<a href="'+esc(x.attachment_url)+'" target="_blank" rel="noopener"><img class="chat-media" src="'+esc(x.attachment_url)+'" alt="'+esc(x.attachment_name||"تصویر پیوست")+'"></a>':'<a class="chat-file-link" href="'+esc(x.attachment_url)+'" target="_blank" rel="noopener" download="'+esc(x.attachment_name||"پیوست")+'">📎 '+esc(x.attachment_name||"دریافت فایل")+'</a>'):'')+
+(x.attachment_url?(String(x.attachment_mime||"").startsWith("video/")?'<video class="chat-media" controls playsinline src="'+esc(x.attachment_url)+'"></video>':String(x.attachment_mime||"").startsWith("image/")?'<a href="'+esc(x.attachment_url)+'" target="_blank" rel="noopener"><img class="chat-media" loading="lazy" decoding="async" src="'+esc(x.attachment_url)+'" alt="'+esc(x.attachment_name||"تصویر پیوست")+'"></a>':'<a class="chat-file-link" href="'+esc(x.attachment_url)+'" target="_blank" rel="noopener" download="'+esc(x.attachment_name||"پیوست")+'">📎 '+esc(x.attachment_name||"دریافت فایل")+'</a>'):'')+
 (x.attachment_name?'<small class="chat-attachment-name">'+esc(x.attachment_name)+'</small>':"")+
 '<small>'+new Date(x.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small></div>').join("")||'<div class="empty">'+esc(window.MAHDYAR_EMPTY_CHAT||"هنوز پیامی نیست.")+'</div>')+
 '</div><form id="chatForm" class="chat-form"><div class="chat-compose"><input name="body" maxlength="3000" placeholder="پیام خود را بنویسید…"><label class="chat-attach" for="chatAttachment">＋ عکس یا فیلم</label><input id="chatAttachment" type="file" accept="image/*,video/*,application/pdf,.doc,.docx,.txt" hidden><span id="chatFileName" class="muted"></span></div><button class="btn">ارسال</button></form></div>';
@@ -829,7 +833,7 @@ $("adminView").querySelectorAll("[data-admin-save-letter]").forEach(b=>b.onclick
 $("adminView").querySelectorAll("[data-admin-share-letter]").forEach(b=>b.onclick=async()=>{const record=r.data.find(x=>x.id===b.dataset.adminShareLetter);if(!record)return;await sendDocumentToChat(record,"letter");renderAdmin("letters")});
 }
 if(v==="chat"){
-if(!S.chatChannel)S.chatChannel=db.channel("mahdyar-chat-admin").on("postgres_changes",{event:"*",schema:"public",table:"chat_messages"},()=>{if(S.adminView==="chat")renderAdmin("chat")}).subscribe();
+if(!S.chatChannel)S.chatChannel=db.channel("mahdyar-chat-admin").on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},payload=>{if(S.adminView==="chat"&&payload.new?.sender_id!==S.user?.id){if(S.chatRefreshTimer)clearTimeout(S.chatRefreshTimer);S.chatRefreshTimer=setTimeout(()=>{if(S.adminView==="chat")renderAdmin("chat")},350)}}).subscribe();
 const r=await db.from("chat_messages").select("id,sender_display_name,sender_department_name,body,message_type,attachment_path,attachment_name,attachment_mime,created_at,deleted_at").order("created_at",{ascending:true}).limit(150);if(r.error)throw r.error;
 const adminUrls=await getSignedUrlMap(r.data.map(x=>x.attachment_path));
 const adminRows=r.data.map(x=>({...x,attachment_url:adminUrls.get(x.attachment_path)||""}));

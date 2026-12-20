@@ -77,7 +77,7 @@ function buildPhoneNav(targetId,kind,active){
  const attr=kind==="member"?"data-view":"data-admin-view";
  if(kind==="admin"){
   const current=items.find(x=>x.key===active)||items[0];
-  target.innerHTML='<details class="phone-nav-dropdown"><summary><span class="phone-nav-current">'+esc(current.label)+'</span><span class="phone-nav-chevron">⌃</span><span class="phone-nav-hint">فهرست بخش‌ها</span></summary><div class="phone-nav-menu">'+items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("")+'</div></details>';
+  target.innerHTML='<details class="phone-nav-dropdown"><summary aria-label="باز کردن فهرست مدیریت"><span class="phone-nav-current">نمای کلی</span><span class="phone-nav-chevron" aria-hidden="true">⌃</span></summary><div class="phone-nav-menu">'+items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("")+'</div></details>';
  }else{
   target.innerHTML=items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'" aria-label="'+esc(x.label)+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("");
  }
@@ -231,12 +231,12 @@ async function memberNotices(){
    (a.description?'<p style="white-space:pre-wrap">'+esc(a.description)+'</p>':'')+'<small>'+new Date(a.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small>'+
    '<form data-task-response="'+t.id+'" style="display:grid;gap:10px;margin-top:14px"><label style="font-weight:700">پیام یا گزارش واحد (اختیاری)</label>'+
    '<textarea name="response_text" rows="3" maxlength="1200" placeholder="گزارش انجام کار یا توضیح واحد را بنویسید…">'+esc(t.response_text||"")+'</textarea>'+
-   '<label style="display:flex;align-items:center;gap:8px;font-weight:800"><input type="checkbox" name="is_completed" '+(t.is_completed?'checked':'')+' style="width:18px;height:18px"> کار انجام شد و مورد تأیید است</label>'+
+   '<div class="field"><label>وضعیت کار</label><select name="is_completed"><option value="false" '+(!t.is_completed?'selected':'')+'>تکمیل نشده</option><option value="true" '+(t.is_completed?'selected':'')+'>تکمیل شد و مورد تأیید است</option></select></div>'+
    '<button class="btn gold" type="submit">ثبت پاسخ و تأیید</button></form></article>'}).join(""):'<div class="empty">فعلاً اعلانی از طرف مدیریت برای این واحد ثبت نشده است.</div>')+
   '</section><section class="panel" style="margin-top:16px"><div class="section-head"><h3>پیام‌های قبلی سامانه</h3><span class="muted">'+unread.length+' خوانده‌نشده</span>'+(unread.length?'<button type="button" class="btn" id="markAllNoticesRead">خواندن همه</button>':'')+'</div>'+
   (notices.length?notices.map(n=>'<article class="item" style="margin:8px 0"><b>'+esc(n.title)+'</b><p>'+esc(n.body)+'</p><small>'+new Date(n.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small>'+(n.device_read?' <span class="muted">خوانده‌شده</span>':' <button type="button" class="btn gold" data-read-notice="'+n.id+'">خواندم</button>')+'</article>').join(""):'<div class="empty">پیام قبلی دیگری وجود ندارد.</div>')+'</section>';
  $("view").querySelectorAll("[data-task-response]").forEach(form=>form.onsubmit=async e=>{
-  e.preventDefault();const fd=new FormData(form),done=fd.get("is_completed")==="on",button=form.querySelector("button[type=submit]");
+  e.preventDefault();const fd=new FormData(form),done=fd.get("is_completed")==="true",button=form.querySelector("button[type=submit]");
   button.disabled=true;button.textContent="در حال ثبت…";
   try{const update=await db.from("management_announcement_targets").update({response_text:String(fd.get("response_text")||"").trim(),is_completed:done,completed_by:done?S.user.id:null,completed_at:done?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq("id",form.dataset.taskResponse).select("id").single();
    if(update.error)throw update.error;toast(done?"پاسخ ثبت شد و انجام کار تأیید شد":"پاسخ واحد ثبت شد");await memberNotices();
@@ -700,7 +700,7 @@ $("adminView").innerHTML=
  (a.description?'<p style="white-space:pre-wrap">'+esc(a.description)+'</p>':'')+'<small>'+new Date(a.created_at).toLocaleString("fa-IR-u-ca-persian")+'</small><div style="display:grid;gap:9px;margin-top:12px">'+rows.map(t=>{
   const d=noticeDepartments.find(x=>x.id===t.department_id);return '<div style="padding:10px;border-radius:12px;background:'+(t.is_completed?'#effaf2':'#f7f9f7')+';border:1px solid '+(t.is_completed?'#c5e8cf':'#e6ede8')+'"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(d?.name_fa||"واحد حذف‌شده")+'</b><span style="font-size:11px;font-weight:800;color:'+(t.is_completed?'#16834a':'#9a7025')+'">'+(t.is_completed?'✓ تأیید کرده':'در انتظار تأیید')+'</span></div>'+
   (t.response_text?'<p style="margin:7px 0;white-space:pre-wrap">'+esc(t.response_text)+'</p>':'<small>هنوز پاسخی ثبت نشده است.</small>')+(t.completed_at?'<small>زمان تأیید: '+new Date(t.completed_at).toLocaleString("fa-IR-u-ca-persian")+'</small>':'')+'</div>';
- }).join("")+'</div>'+(complete?'<div style="margin-top:13px;padding:12px;border-radius:12px;background:#e8f7ed;color:#147a3e;font-weight:900;text-align:center">'+esc(a.subject)+' تکمیل شده است ✓</div>':'')+'</article>';
+ }).join("")+'</div>'+(complete?'<div style="margin-top:13px;padding:12px;border-radius:12px;background:#e8f7ed;color:#147a3e;font-weight:900;text-align:center">'+esc(a.subject)+' تکمیل شد ✓</div>':'')+'</article>';
 }).join(""):'<div class="empty">هنوز اعلانی ثبت نشده است.</div>')+'</section>';
 const mode=$("managementAnnouncementTargetMode"),wrap=$("managementAnnouncementDepartments");mode.onchange=()=>{const show=mode.value==="selected";wrap.hidden=!show;wrap.style.display=show?"grid":"none"};mode.onchange();
 $("managementAnnouncementForm").onsubmit=async e=>{

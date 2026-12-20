@@ -709,3 +709,48 @@ input:focus,select:focus,textarea:focus{border-color:#b99a55!important;box-shado
     border-color:#c9a45b!important; background:#c9a45b30!important; color:#f0d99d!important;
   }
 }
+
+
+/* v50: compact dropdown navigation for every mobile panel */
+@media(max-width:900px){
+ #adminBottomNav,#memberBottomNav{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:0!important;padding:8px 12px!important;overflow:visible!important;
+ }
+ #adminBottomNav .phone-nav-dropdown,#memberBottomNav .phone-nav-dropdown{
+  display:block!important;position:relative!important;width:100%!important;
+  max-width:none!important;flex:1 1 auto!important;overflow:visible!important;
+ }
+ #adminBottomNav .phone-nav-dropdown>summary,#memberBottomNav .phone-nav-dropdown>summary{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:12px!important;width:100%!important;min-height:50px!important;padding:9px 16px!important;
+  border:1px solid #d6b86e!important;border-radius:16px!important;
+  background:linear-gradient(120deg,#073b32,#052b25)!important;
+  color:#f0d99d!important;font-size:14px!important;font-weight:900!important;
+  list-style:none!important;cursor:pointer!important;
+ }
+ #adminBottomNav .phone-nav-dropdown>summary::-webkit-details-marker,
+ #memberBottomNav .phone-nav-dropdown>summary::-webkit-details-marker{display:none!important}
+ #adminBottomNav .phone-nav-chevron,#memberBottomNav .phone-nav-chevron{
+  display:inline-block!important;transform:rotate(180deg)!important;transition:transform .24s ease!important;
+ }
+ #adminBottomNav .phone-nav-dropdown[open] .phone-nav-chevron,
+ #memberBottomNav .phone-nav-dropdown[open] .phone-nav-chevron{transform:rotate(0deg)!important}
+ #adminBottomNav .phone-nav-menu,#memberBottomNav .phone-nav-menu{
+  position:absolute!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  right:0!important;left:0!important;bottom:calc(100% + 10px)!important;top:auto!important;
+  gap:8px!important;padding:12px!important;max-height:min(58vh,430px)!important;
+  overflow-y:auto!important;overflow-x:hidden!important;z-index:10020!important;
+  border:1px solid #c9a45b!important;border-radius:18px!important;
+  background:#073b32!important;box-shadow:0 16px 42px #001c1780!important;
+ }
+ #adminBottomNav .phone-nav-menu button,#memberBottomNav .phone-nav-menu button{
+  display:flex!important;min-width:0!important;min-height:44px!important;
+  justify-content:center!important;align-items:center!important;padding:9px 10px!important;
+  border:1px solid #ffffff25!important;border-radius:12px!important;
+  background:#ffffff0b!important;color:#f4f3e9!important;white-space:normal!important;
+ }
+ #adminBottomNav .phone-nav-menu button.active,#memberBottomNav .phone-nav-menu button.active{
+  border-color:#c9a45b!important;background:#c9a45b30!important;color:#f0d99d!important;
+ }
+}

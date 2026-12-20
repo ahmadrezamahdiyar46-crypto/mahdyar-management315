@@ -754,3 +754,27 @@ input:focus,select:focus,textarea:focus{border-color:#b99a55!important;box-shado
   border-color:#c9a45b!important;background:#c9a45b30!important;color:#f0d99d!important;
  }
 }
+
+
+/* v51: force the expanded navigation menu into the visible viewport */
+@media(max-width:900px){
+ #memberBottomNav.phone-bottom-nav,#adminBottomNav.phone-bottom-nav{
+  overflow:visible!important;isolation:isolate!important;
+ }
+ #memberBottomNav .phone-nav-dropdown[open],
+ #adminBottomNav .phone-nav-dropdown[open]{z-index:20001!important}
+ #memberBottomNav .phone-nav-dropdown[open]>.phone-nav-menu,
+ #adminBottomNav .phone-nav-dropdown[open]>.phone-nav-menu{
+  display:grid!important;visibility:visible!important;opacity:1!important;
+  position:fixed!important;right:14px!important;left:14px!important;
+  bottom:calc(88px + env(safe-area-inset-bottom))!important;top:auto!important;
+  width:auto!important;max-height:min(62vh,460px)!important;
+  overflow-y:auto!important;z-index:20002!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  pointer-events:auto!important;
+ }
+ #memberBottomNav .phone-nav-dropdown>summary,
+ #adminBottomNav .phone-nav-dropdown>summary{position:relative!important;z-index:20003!important}
+ #memberBottomNav .phone-nav-dropdown[open] .phone-nav-chevron,
+ #adminBottomNav .phone-nav-dropdown[open] .phone-nav-chevron{transform:rotate(0deg)!important}
+}

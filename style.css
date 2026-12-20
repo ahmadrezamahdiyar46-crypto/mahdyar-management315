@@ -626,3 +626,23 @@ input:focus,select:focus,textarea:focus{border-color:#b99a55!important;box-shado
 
 /* Respect device motion preferences. */
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* v46: clearer admin navigation and inventory form layout */
+#adminBottomNav .phone-nav-dropdown>summary{justify-content:center;gap:10px}
+#adminBottomNav .phone-nav-current{font-size:14px;font-weight:900}
+#adminBottomNav .phone-nav-chevron{display:inline-block;transform:rotate(180deg);transition:transform .24s ease}
+#adminBottomNav .phone-nav-dropdown[open] .phone-nav-chevron{transform:rotate(0deg)}
+#adminBottomNav .phone-nav-menu{z-index:10001}
+.admin-sidebar nav#adminMenuNav{max-height:42vh;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 8px;scrollbar-width:thin;scrollbar-color:#c9a45b66 transparent}
+.admin-sidebar nav#adminMenuNav button{min-height:44px;font-size:13px;line-height:1.6;white-space:normal}
+.admin-sidebar .admin-menu-label{position:relative;z-index:2;font-size:12px;line-height:1.8}
+#adminPanelAccess{position:relative;z-index:2}
+#itemForm{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+#itemForm .field{min-width:0;align-content:start}
+#itemForm .field label{font-size:13px;line-height:1.8}
+#itemForm input,#itemForm select{min-height:54px;padding:13px 15px;border-radius:16px;font-size:15px}
+#itemForm .field.full{grid-column:1/-1}
+#itemForm .actions{display:flex;gap:10px;flex-wrap:wrap}
+#itemForm .actions .btn{min-width:120px;min-height:48px}
+@media(max-width:720px){#adminBottomNav{min-height:62px!important}#adminBottomNav .phone-nav-dropdown>summary{min-height:48px}.admin-sidebar nav#adminMenuNav{max-height:38vh}#itemForm{grid-template-columns:minmax(0,1fr);gap:15px}#itemForm .field.full{grid-column:1}#itemForm .field{gap:8px}#itemForm input,#itemForm select{min-height:56px;width:100%}#itemForm .actions{display:grid;grid-template-columns:1fr 1fr}#itemForm .actions .btn{width:100%;min-width:0}#formWrap{padding:16px 14px}}

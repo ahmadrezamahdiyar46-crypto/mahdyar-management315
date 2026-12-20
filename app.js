@@ -75,15 +75,12 @@ function buildPhoneNav(targetId,kind,active){
   ?Object.keys(memberNavLabels).filter(key=>!["content","texts","text","editor"].includes(key)&&!String(memberNavLabels[key]||"").includes("متن")).map(key=>({key,label:memberShort[key]||memberNavLabels[key]}))
   :Object.keys(adminLabels).map(key=>({key,label:adminShort[key]||adminLabels[key]}));
  const attr=kind==="member"?"data-view":"data-admin-view";
- if(kind==="admin"){
-  const current=items.find(x=>x.key===active)||items[0];
-  target.innerHTML='<details class="phone-nav-dropdown"><summary aria-label="باز کردن فهرست مدیریت"><span class="phone-nav-current">نمای کلی</span><span class="phone-nav-chevron" aria-hidden="true">⌃</span></summary><div class="phone-nav-menu">'+items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("")+'</div></details>';
- }else{
-  target.innerHTML=items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'" aria-label="'+esc(x.label)+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("");
- }
+ const current=items.find(x=>x.key===active)||items[0];
+ const menuTitle=kind==="admin"?"فهرست مدیریت":"فهرست بخش";
+ target.innerHTML='<details class="phone-nav-dropdown '+(kind==="member"?"phone-nav-dropdown-member":"phone-nav-dropdown-admin")+'"><summary aria-label="باز کردن '+menuTitle+'"><span class="phone-nav-current">'+esc(current?.label||menuTitle)+'</span><span class="phone-nav-chevron" aria-hidden="true">⌃</span></summary><div class="phone-nav-menu">'+items.map(x=>'<button type="button" '+attr+'="'+x.key+'" class="'+(x.key===active?"active":"")+'"><span class="phone-nav-label">'+esc(x.label)+'</span></button>').join("")+'</div></details>';
 }
 function updatePhoneNav(kind,active){buildPhoneNav(kind==="member"?"memberBottomNav":"adminBottomNav",kind,active);const n=$(kind==="member"?"memberBottomNav":"adminBottomNav");if(n){n.classList.remove("hidden");n.style.visibility="visible";n.style.pointerEvents="auto"}}
-$("memberBottomNav").onclick=e=>{const b=e.target.closest("[data-view]");if(b)render(b.dataset.view)};
+$("memberBottomNav").onclick=e=>{const b=e.target.closest("[data-view]");if(b){const menu=$("memberBottomNav").querySelector("details");if(menu)menu.open=false;render(b.dataset.view)}};
 $("adminBottomNav").onclick=e=>{const b=e.target.closest("[data-admin-view]");if(b){const menu=$("adminBottomNav").querySelector("details");if(menu)menu.open=false;renderAdmin(b.dataset.adminView)}};
 function urlBase64ToUint8Array(value){
  const padding="=".repeat((4-value.length%4)%4);
